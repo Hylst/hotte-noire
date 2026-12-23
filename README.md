@@ -4,7 +4,7 @@
 
 Joue sur : [games.hylst.fr/hotte-noire/](https://games.hylst.fr/hotte-noire/)
 
-Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, remplacez chaque cadeau par du charbon et remontez par la cheminée. Clavier et souris.
+Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, remplacez chaque cadeau par du charbon et remontez par la cheminée. Au clavier, à la souris ou au doigt.
 
 ## Comment jouer
 
@@ -20,16 +20,16 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 
 ## Contrôles
 
-| Action | Touche ou souris |
-| --- | --- |
-| Se déplacer | ZQSD, WASD ou flèches |
-| Courir | Maintenir Maj |
-| S'accroupir ou se cacher | C ou Ctrl |
-| Interagir, éteindre, saboter | E (maintenir pour les cadeaux et la collation) |
-| Choisir un gadget | Molette, 1, 2, 3 ou clic sur les emplacements |
-| Viser et lancer | Maintenir le clic gauche, viser, relâcher |
-| Pause | P ou Échap |
-| Couper le son | Bouton son |
+| Action | Clavier et souris | Tactile |
+| --- | --- | --- |
+| Se déplacer | ZQSD, WASD ou flèches | Joystick virtuel |
+| Courir | Maintenir Maj | Bouton Courir |
+| S'accroupir ou se cacher | C ou Ctrl | Bouton Accroupi |
+| Interagir, éteindre, saboter | E (maintenir pour les cadeaux et la collation) | Bouton Agir |
+| Choisir un gadget | Molette, 1, 2, 3 ou clic sur les emplacements | Boutons 1 à 3 |
+| Viser et lancer | Maintenir le clic gauche, viser, relâcher | Toucher la scène pour viser, relâcher pour lancer |
+| Pause | P ou Échap | Bouton Pause |
+| Couper le son | Bouton son | Bouton son |
 
 ## Structure
 
