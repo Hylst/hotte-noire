@@ -8,7 +8,7 @@ Ce soir de Nuit Sainte, la hotte est noire et les cheminées sont grandes ouvert
 
 Chaque maison est un décor 3D vu de dessus avec des pièces, des meubles, des interrupteurs, des prises de sapin et des cachettes sous les tables, les lits ou derrière les canapés. Les lumières se calculent par raycasting : éteindre une pièce ou débrancher le sapin réduit l'exposition du personnage, tandis que les gardiens (le père, l'enfant insomniaque) patrouillent avec un cône de vision et réagissent au bruit. Un chien flaire dans un rayon autour de son panier. Trois gadgets aident à passer : le Charbon pour faire diversion, la Bombe de suie pour couper les cônes de vision pendant huit secondes et le Nonos somnifère pour endormir un chien vingt secondes.
 
-Le jeu se joue au clavier et à la souris. Les contrôles tactiles ne sont pas proposés : la fiche du portail porte l'exception « Clavier + souris ».
+Le jeu se joue au clavier et à la souris, ou au doigt sur mobile et tablette : un joystick virtuel déplace le rôdeur, six boutons de 44 px remplacent le clavier et un doigt sur la scène vise puis relâche pour lancer un gadget.
 
 ## Le créateur
 

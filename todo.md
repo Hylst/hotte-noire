@@ -1,5 +1,11 @@
 # TODO de La Hotte Noire
 
+## Intégration 1.1.0 (23/12/2026)
+
+- [x] Commandes tactiles : joystick, six boutons de 44 px, accroupi, visée et lancer au doigt.
+- [x] Test E2E mobile 390 x 844 du joystick, des boutons, de l'accroupi et du lancer ; mouvement réduit testé.
+- [x] Badge Tactile et `deploy/tactile.json` alignés (fin de l'exception clavier/souris).
+
 ## Intégration 1.0.0 (23/12/2026)
 
 - [x] Renommage en La Hotte Noire, base `/hotte-noire/`, SEO complet et crédits visibles.
@@ -12,6 +18,5 @@
 
 ## Améliorations futures proposées
 
-- [ ] Contrôles tactiles à l'écran (joystick virtuel et boutons d'action) pour ouvrir le jeu au mobile.
 - [ ] Choix de la difficulté ou mode sans alerte.
 - [ ] Actes supplémentaires et nouveaux gadgets.

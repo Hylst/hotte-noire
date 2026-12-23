@@ -1,7 +1,7 @@
 {
   "name": "hotte-noire",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "La Hotte Noire : infiltration 3D de Noël, trois maisons, des cadeaux à remplacer par du charbon.",
   "type": "module",
   "license": "AGPL-3.0-or-later",

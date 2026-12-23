@@ -1,5 +1,11 @@
 # Changelog de La Hotte Noire
 
+## 1.1.0 (23/12/2026)
+
+- Commandes tactiles : joystick de déplacement à gauche, six boutons de 44 px (gadgets 1 à 3, Courir, Accroupi, Agir), accroupi au tap, visée au doigt sur la scène puis lancer du gadget au relâchement ; le clavier et la souris restent disponibles.
+- Le jeu n'est plus une exception clavier/souris : la fiche du portail et `deploy/tactile.json` déclarent le badge Tactile, vérifié par `check-touch`.
+- Tests E2E mobiles 390 x 844 du joystick, des boutons et du lancer ; mouvement réduit testé. Documentation source et README alignés.
+
 ## 1.0.0 (23/12/2026)
 
 - Intégration du jeu sous le nom original La Hotte Noire, à partir de l'archive `krampus-technical-architecture-document.zip`.
