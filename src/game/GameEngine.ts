@@ -130,6 +130,7 @@ export class GameEngine {
     if (new URLSearchParams(window.location.search).has('debug')) {
       (window as unknown as { __hotteNoire?: GameEngine }).__hotteNoire = this; // point d'entrée de debug / tests
     }
+    this.container.dataset.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'true' : 'false';
     this.loadLevel(0);
     this.toMenu();
     this.last = performance.now();

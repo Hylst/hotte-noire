@@ -149,3 +149,16 @@ test("mobile 390 x 844 : accueil sans debordement", async ({ browser }) => {
   expect(tracked.external).toEqual([]);
   await context.close();
 });
+
+test("mouvement reduit : attribut pose, aucune erreur", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const tracked = trackErrors(page);
+  await page.goto("./?debug=1");
+  await expect(page.locator('[data-reduced-motion="true"]')).toHaveCount(1);
+  await page.locator(".act-card").first().click();
+  await expect.poll(async () => (await engineState(page)).state).toBe("PLAYING");
+  await expectAxeClean(page, "mouvement reduit 1440 x 900");
+  expect(tracked.errors).toEqual([]);
+  expect(tracked.external).toEqual([]);
+});

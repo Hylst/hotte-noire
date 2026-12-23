@@ -179,3 +179,15 @@ b.r-S { color: var(--gold-hi); } b.r-A { color: #c08aff; } b.r-B { color: #cd8a4
   .slot-ico { font-size: 22px; }
   .slot-name { font-size: 11px; }
 }
+
+/* Mouvement reduit : les animations decoratives deviennent instantanees. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
