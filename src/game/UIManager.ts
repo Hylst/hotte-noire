@@ -15,6 +15,8 @@ export interface UICallbacks {
   onMenu(): void;
   onMute(): boolean;
   onSelectGadget(i: number): void;
+  onStick(x: number, y: number): void;
+  onButton(code: string, down: boolean): void;
 }
 
 export interface EndReport {
@@ -73,6 +75,60 @@ export class UIManager {
       el.onclick = () => cb.onStart(Number(el.dataset.act));
     });
     this.buildGadgetBar();
+    this.initTouch();
+  }
+
+  /** Commandes tactiles : joystick de déplacement et boutons d'action. */
+  private initTouch(): void {
+    const stick = this.$('#u-stick');
+    const knob = this.$('#u-knob');
+    const radius = (): number => Math.max(24, stick.getBoundingClientRect().width / 2 - 22);
+    const apply = (dx: number, dy: number): void => {
+      const len = Math.hypot(dx, dy) || 1;
+      const k = Math.min(1, len);
+      const nx = (dx / len) * k;
+      const ny = (dy / len) * k;
+      knob.style.transform = `translate(${nx * radius()}px, ${ny * radius()}px)`;
+      this.cb.onStick(nx, ny);
+    };
+    const move = (e: PointerEvent): void => {
+      const r = stick.getBoundingClientRect();
+      apply(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    };
+    let stickId: number | null = null;
+    stick.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      stickId = e.pointerId;
+      stick.setPointerCapture(e.pointerId);
+      move(e);
+    });
+    stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) move(e); });
+    const endStick = (e: PointerEvent): void => {
+      if (e.pointerId !== stickId) return;
+      stickId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      this.cb.onStick(0, 0);
+    };
+    stick.addEventListener('pointerup', endStick);
+    stick.addEventListener('pointercancel', endStick);
+
+    this.root.querySelectorAll<HTMLButtonElement>('.tui-btn').forEach((btn) => {
+      const code = btn.dataset.code ?? '';
+      const down = (e: PointerEvent): void => {
+        e.preventDefault();
+        btn.classList.add('on');
+        btn.setPointerCapture(e.pointerId);
+        this.cb.onButton(code, true);
+      };
+      const up = (): void => {
+        btn.classList.remove('on');
+        this.cb.onButton(code, false);
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+    });
   }
 
   // ------------------------------------------------------------------ gabarit
@@ -120,6 +176,19 @@ export class UIManager {
       </div>
       <div class="hud-bc" id="u-gadgets"></div>
       <div class="hud-bl">ZQSD déplacer · <b>Maj</b> courir · <b>C</b> accroupi · <b>E</b> agir · <b>Clic maintenu</b> viser / relâcher lancer · <b>1 2 3</b> gadgets</div>
+      <div class="tui" id="u-touch">
+        <div class="tui-stick" id="u-stick" role="group" aria-label="Joystick de déplacement">
+          <div class="tui-knob" id="u-knob"></div>
+        </div>
+        <div class="tui-pad">
+          <button class="tui-btn tui-gadget" type="button" data-code="Digit1" aria-label="Gadget 1, charbon">1</button>
+          <button class="tui-btn tui-gadget" type="button" data-code="Digit2" aria-label="Gadget 2, bombe de suie">2</button>
+          <button class="tui-btn tui-gadget" type="button" data-code="Digit3" aria-label="Gadget 3, nonos somnifère">3</button>
+          <button class="tui-btn" type="button" data-code="ShiftLeft" aria-label="Courir">Courir</button>
+          <button class="tui-btn" type="button" data-code="KeyC" aria-label="S'accroupir">Accroupi</button>
+          <button class="tui-btn tui-main" type="button" data-code="KeyE" aria-label="Agir, maintenir pour saboter">Agir</button>
+        </div>
+      </div>
     </div>
     <div id="u-labels"></div>
     <div id="u-ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" class="rb"/><circle id="u-ringfg" cx="30" cy="30" r="25" class="rf" transform="rotate(-90 30 30)"/></svg></div>

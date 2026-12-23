@@ -180,6 +180,73 @@ b.r-S { color: var(--gold-hi); } b.r-A { color: #c08aff; } b.r-B { color: #cd8a4
   .slot-name { font-size: 11px; }
 }
 
+/* Commandes tactiles : joystick et boutons d'action, visibles au doigt seulement. */
+.hotte-noire-host canvas { touch-action: pinch-zoom; }
+.tui { display: none; }
+@media (pointer: coarse) {
+  .tui {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 12px 14px;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .hud-bl { display: none; }
+  .hud-bc { bottom: 140px; }
+  .tui-stick {
+    pointer-events: auto;
+    position: relative;
+    width: 104px;
+    height: 104px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    border: 1px solid rgba(201, 161, 58, 0.45);
+    background: radial-gradient(circle, rgba(30, 22, 44, 0.55), rgba(10, 8, 18, 0.72));
+    touch-action: none;
+  }
+  .tui-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe48a, #c9a13a 60%, #7a5a18);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    will-change: transform;
+  }
+  .tui-pad {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, 52px));
+    gap: 6px;
+    touch-action: none;
+  }
+  .tui-btn {
+    min-height: 44px;
+    padding: 0 4px;
+    font-family: var(--serif);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--parch);
+    background: linear-gradient(180deg, rgba(34, 22, 40, 0.9), rgba(14, 10, 22, 0.94));
+    border: 1px solid rgba(201, 161, 58, 0.45);
+    border-radius: 8px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tui-btn.on { background: linear-gradient(180deg, #ffe48a, #c9a13a); color: #1a1408; }
+  .tui-main { border-color: rgba(255, 220, 130, 0.75); }
+}
+
 /* Mouvement reduit : les animations decoratives deviennent instantanees. */
 @media (prefers-reduced-motion: reduce) {
   *,

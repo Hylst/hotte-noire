@@ -165,3 +165,64 @@ test("mouvement reduit : attribut pose, aucune erreur", async ({ page }) => {
   expect(tracked.errors).toEqual([]);
   expect(tracked.external).toEqual([]);
 });
+
+test("mobile 390 x 844 : joystick, boutons et lancer au doigt", async ({ browser }) => {
+  test.slow();
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  const tracked = trackErrors(page);
+  await page.goto("./?debug=1");
+  await page.locator(".act-card").first().tap();
+  await expect.poll(async () => (await engineState(page)).state).toBe("PLAYING");
+  await expect(page.locator("#u-touch")).toBeVisible();
+
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll(".tui-btn")].map((button) => {
+      const rect = button.getBoundingClientRect();
+      return { w: rect.width, h: rect.height };
+    }),
+  );
+  expect(boxes.length).toBe(6);
+  for (const box of boxes) {
+    expect(box.w).toBeGreaterThanOrEqual(44);
+    expect(box.h).toBeGreaterThanOrEqual(44);
+  }
+  const overflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(overflow.sw).toBeLessThanOrEqual(overflow.cw + 1);
+
+  const before = await engineState(page);
+  const stick = await page.locator("#u-stick").boundingBox();
+  expect(stick).not.toBeNull();
+  const cx = stick!.x + stick!.width / 2;
+  const cy = stick!.y + stick!.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 40, cy, { steps: 4 });
+  await page.waitForTimeout(500);
+  await page.mouse.up();
+  await expect.poll(async () => (await engineState(page)).x, { timeout: 5000 }).toBeGreaterThan(before.x + 0.05);
+
+  await page.locator('[data-code="KeyC"]').tap();
+  await expect
+    .poll(async () => page.evaluate(() => Boolean((window as unknown as { __hotteNoire?: { player?: { crouching?: boolean } } }).__hotteNoire?.player?.crouching)))
+    .toBe(true);
+
+  const readCoal = () => page.evaluate(() => Number((window as unknown as { __hotteNoire?: { counts?: { coal?: number } } }).__hotteNoire?.counts?.coal ?? 0));
+  const coal = await readCoal();
+  expect(coal).toBeGreaterThan(0);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 320 }] });
+  await page.waitForTimeout(400);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(readCoal, { timeout: 5000 }).toBeLessThan(coal);
+
+  expect(tracked.errors).toEqual([]);
+  expect(tracked.external).toEqual([]);
+  await context.close();
+});

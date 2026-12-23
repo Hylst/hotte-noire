@@ -119,6 +119,8 @@ export class GameEngine {
       onMenu: () => this.toMenu(),
       onMute: () => { this.audio.init(); return this.audio.toggleMute(); },
       onSelectGadget: (i) => { this.selected = i; },
+      onStick: (x, y) => this.input.setStick(x, y),
+      onButton: (code, down) => { if (down) this.input.virtualDown(code); else this.input.virtualUp(code); },
     }, this.levels.map((l) => l.name));
 
     this.buildAimVisuals();
