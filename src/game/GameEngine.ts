@@ -127,7 +127,9 @@ export class GameEngine {
     document.addEventListener('visibilitychange', this.onVisibility);
     this.resize();
 
-    (window as unknown as { __hotteNoire?: GameEngine }).__hotteNoire = this; // point d'entrée de debug / tests
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      (window as unknown as { __hotteNoire?: GameEngine }).__hotteNoire = this; // point d'entrée de debug / tests
+    }
     this.loadLevel(0);
     this.toMenu();
     this.last = performance.now();
@@ -146,6 +148,8 @@ export class GameEngine {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.container.innerHTML = '';
+    const debugWindow = window as unknown as { __hotteNoire?: GameEngine };
+    if (debugWindow.__hotteNoire === this) delete debugWindow.__hotteNoire;
   }
 
   private onVisibility = () => { if (document.hidden && (this.state === 'PLAYING' || this.state === 'ALERT_ESCAPE')) this.setPaused(true); };

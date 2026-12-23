@@ -70,7 +70,7 @@ test("accueil, polices locales, credits et accessibilite", async ({ page }) => {
 test("partie, pause, sauvegarde des rangs et fin d'acte", async ({ page }) => {
   test.slow();
   const tracked = trackErrors(page);
-  await page.goto("./");
+  await page.goto("./?debug=1");
   await page.locator(".act-card").first().click();
   await expect.poll(async () => (await engineState(page)).state).toBe("PLAYING");
   await expectAxeClean(page, "partie 1440 x 900");
