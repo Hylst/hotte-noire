@@ -5,6 +5,8 @@
 // ============================================================================
 import { DIFFICULTY_ORDER } from './types';
 import type { Difficulty } from './types';
+import { QUALITY_ORDER } from './quality';
+import type { Quality } from './quality';
 
 export type Rank = 'S' | 'A' | 'B';
 
@@ -15,6 +17,9 @@ export interface SaveData {
   version: 2;
   difficulty: Difficulty;
   muted: boolean;
+  music: number;
+  sfx: number;
+  quality: Quality;
   ranks: Array<Rank | null>;
 }
 
@@ -48,10 +53,15 @@ export function normalizeSave(raw: unknown, count: number): SaveData {
   const difficulty = typeof src.difficulty === 'string' && DIFFICULTY_ORDER.includes(src.difficulty as Difficulty)
     ? (src.difficulty as Difficulty)
     : 'rodeur';
+  const unit = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
   return {
     version: 2,
     difficulty,
     muted: typeof src.muted === 'boolean' ? src.muted : false,
+    music: unit(src.music, 0.7),
+    sfx: unit(src.sfx, 0.85),
+    quality: QUALITY_ORDER.includes(src.quality as Quality) ? (src.quality as Quality) : 'auto',
     ranks: normalizeRanks(src.ranks, count),
   };
 }

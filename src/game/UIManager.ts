@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from './types';
 import type { Difficulty, GadgetKind } from './types';
 import type { Rank } from './storage';
+import { QUALITY_ORDER } from './quality';
+import type { Quality } from './quality';
 
 export interface UICallbacks {
   onStart(level: number): void;
@@ -19,6 +21,7 @@ export interface UICallbacks {
   onSelectGadget(i: number): void;
   onStick(x: number, y: number): void;
   onButton(code: string, down: boolean): void;
+  onSettings(patch: { music?: number; sfx?: number; quality?: Quality }): void;
 }
 
 export interface EndReport {
@@ -59,6 +62,14 @@ export class UIManager {
   private toastTimer = 0;
   private lastObj = '';
   private lastGadgets = '';
+  settingsOpen = false;
+  currentSettings: { music: number; sfx: number; quality: Quality } = { music: 0.7, sfx: 0.85, quality: 'auto' };
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.settingsOpen) {
+      event.stopPropagation();
+      this.toggleSettings(false);
+    }
+  };
 
   constructor(private root: HTMLElement, private cb: UICallbacks, actNames: string[]) {
     root.innerHTML = this.template(actNames);
@@ -67,6 +78,25 @@ export class UIManager {
     this.$('#u-pause').onclick = (e) => { (e.currentTarget as HTMLElement).blur(); cb.onPause(); };
     this.$('#u-mute').onclick = (e) => { (e.currentTarget as HTMLElement).blur(); this.setMuteIcon(cb.onMute()); };
     this.$('#u-mute2').onclick = (e) => { (e.currentTarget as HTMLElement).blur(); this.setMuteIcon(cb.onMute()); };
+    this.$('#u-settings-menu').onclick = () => this.toggleSettings();
+    this.$('#u-pause-settings').onclick = () => this.toggleSettings();
+    this.$('#u-settings-close').onclick = () => this.toggleSettings(false);
+    const music = this.$<HTMLInputElement>('#u-music-volume');
+    const sfx = this.$<HTMLInputElement>('#u-sfx-volume');
+    music.oninput = () => {
+      const value = Number(music.value) / 100;
+      this.$('#u-music-out').textContent = `${Math.round(value * 100)} %`;
+      cb.onSettings({ music: value });
+    };
+    sfx.oninput = () => {
+      const value = Number(sfx.value) / 100;
+      this.$('#u-sfx-out').textContent = `${Math.round(value * 100)} %`;
+      cb.onSettings({ sfx: value });
+    };
+    root.querySelectorAll<HTMLElement>('.qbtn').forEach((button) => {
+      button.onclick = () => cb.onSettings({ quality: button.dataset.quality as Quality });
+    });
+    window.addEventListener('keydown', this.onKeyDown, true);
     this.$('#u-resume').onclick = () => cb.onResume();
     this.$('#u-pause-restart').onclick = () => cb.onRestart();
     this.$('#u-pause-menu').onclick = () => cb.onMenu();
@@ -200,9 +230,32 @@ export class UIManager {
     <div id="u-alert"><div class="vig"></div><div class="alert-box"><div class="alert-title">ALERTE !</div><div class="alert-count" id="u-count">10.0</div><div class="alert-sub">Sprintez jusqu'à la cheminée !</div></div></div>
     <div id="u-toast"></div>
     <div id="u-flash"></div>
+    <section class="settings-panel" id="u-settings" aria-labelledby="u-settings-heading" hidden>
+      <div class="settings-head">
+        <span id="u-settings-heading">Réglages</span>
+        <button class="btn-i" id="u-settings-close" type="button" aria-label="Fermer les réglages">✕</button>
+      </div>
+      <label class="setting" for="u-music-volume">
+        <span class="setting-label">Musique</span>
+        <input id="u-music-volume" type="range" min="0" max="100" step="5" value="70">
+        <output id="u-music-out" for="u-music-volume">70 %</output>
+      </label>
+      <label class="setting" for="u-sfx-volume">
+        <span class="setting-label">Effets</span>
+        <input id="u-sfx-volume" type="range" min="0" max="100" step="5" value="85">
+        <output id="u-sfx-out" for="u-sfx-volume">85 %</output>
+      </label>
+      <div class="setting setting-col">
+        <span class="setting-label" id="u-quality-label">Qualité graphique</span>
+        <div class="qbtns" role="group" aria-labelledby="u-quality-label">
+          ${QUALITY_ORDER.map((id) => `<button class="qbtn" type="button" data-quality="${id}" aria-pressed="${id === 'auto' ? 'true' : 'false'}">${id === 'auto' ? 'Auto' : id === 'low' ? 'Basse' : 'Haute'}</button>`).join('')}
+        </div>
+      </div>
+    </section>
 
     <section class="screen" id="u-menu">
       <button class="btn-i menu-mute" id="u-mute2" type="button" title="Son" aria-label="Couper le son" aria-pressed="false">${SVG_SOUND}</button>
+      <button class="btn-i menu-settings" id="u-settings-menu" type="button" title="Réglages" aria-label="Réglages" aria-expanded="false">⚙</button>
       <div class="menu-inner">
         <div class="ornament">❄ ✦ ❄</div>
         <h1 class="logo">LA HOTTE<br />NOIRE</h1>
@@ -232,6 +285,7 @@ export class UIManager {
         <h2 class="logo-sub big">Pause</h2>
         <div class="btn-col">
           <button class="btn" id="u-resume">Reprendre</button>
+          <button class="btn alt" id="u-pause-settings">Réglages</button>
           <button class="btn alt" id="u-pause-restart">Recommencer l'acte</button>
           <button class="btn alt" id="u-pause-menu">Menu principal</button>
         </div>
@@ -282,6 +336,32 @@ export class UIManager {
     this.hideRing();
   }
   hideMenu(): void { this.$('#u-menu').style.display = 'none'; this.$('#u-hud').style.display = 'block'; this.$('#u-end').style.display = 'none'; }
+
+  toggleSettings(force?: boolean): void {
+    const open = typeof force === 'boolean' ? force : !this.settingsOpen;
+    this.settingsOpen = open;
+    this.$('#u-settings').hidden = !open;
+    const button = this.$('#u-settings-menu');
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) this.$<HTMLInputElement>('#u-music-volume').focus({ preventScroll: true });
+  }
+
+  setSettings(settings: { music?: number; sfx?: number; quality?: Quality }): void {
+    this.currentSettings = { ...this.currentSettings, ...settings };
+    const music = Math.round(Math.max(0, Math.min(1, Number(this.currentSettings.music))) * 100);
+    const sfx = Math.round(Math.max(0, Math.min(1, Number(this.currentSettings.sfx))) * 100);
+    this.$<HTMLInputElement>('#u-music-volume').value = String(music);
+    this.$('#u-music-out').textContent = `${music} %`;
+    this.$<HTMLInputElement>('#u-sfx-volume').value = String(sfx);
+    this.$('#u-sfx-out').textContent = `${sfx} %`;
+    this.root.querySelectorAll<HTMLElement>('.qbtn').forEach((button) => {
+      button.setAttribute('aria-pressed', button.dataset.quality === this.currentSettings.quality ? 'true' : 'false');
+    });
+  }
+
+  dispose(): void {
+    window.removeEventListener('keydown', this.onKeyDown, true);
+  }
   showPause(show: boolean): void { this.$('#u-pausescreen').style.display = show ? 'flex' : 'none'; }
   setMuteIcon(muted: boolean): void {
     for (const id of ['#u-mute', '#u-mute2']) {

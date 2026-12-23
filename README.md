@@ -17,6 +17,7 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 - Lancez un gadget en maintenant le clic gauche pour viser puis en relâchant : Charbon (bruit de diversion), Bombe de suie (coupe les cônes de vision 8 s) ou Nonos somnifère (endort un chien 20 s).
 - Si un gardien vous repère, une alerte rouge de 10 secondes démarre : sprintez vers la cheminée pour fuir, ou terminez la mission si tous les cadeaux sont sabotés.
 - Le rang final (S, A ou B) dépend du Saboteur Gourmet et du Fantôme Absolu ; la difficulté, la sourdine et les meilleurs rangs par acte sont conservés dans `hotte-noire-v2` (migration depuis `hotte-noire-best-v1`).
+- Le bouton Réglages (menu ou pause) règle les volumes Musique et Effets séparément et la qualité graphique Auto, Basse ou Haute ; tout est conservé dans `hotte-noire-v2`.
 
 ## Contrôles
 

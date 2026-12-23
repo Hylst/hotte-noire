@@ -1,5 +1,11 @@
 # TODO de La Hotte Noire
 
+## Intégration 1.3.0 (23/12/2026)
+
+- [x] Volumes Musique et Effets séparés persistés dans `hotte-noire-v2`, bus audio dédiés, nappe grave et grelots ajoutés à la boîte à musique.
+- [x] Qualité graphique Auto, Basse ou Haute persistée (pixel ratio, ombres, brume), Auto Basse si économie de données ou appareil modeste.
+- [x] Panneau Réglages nommé au menu et en pause, 44 px, fermable avec Échap, testé avec axe-core ; 25 tests Vitest et 8 E2E Playwright.
+
 ## Intégration 1.2.0 (23/12/2026)
 
 - [x] Difficultés Apprenti, Rôdeur et Fantôme au menu (trois boutons de 44 px, `aria-pressed`), portée de vision, suspicion, odorat du chien et délai d'alerte ajustés.

@@ -67,6 +67,80 @@ test("accueil, polices locales, credits et accessibilite", async ({ page }) => {
   expect(tracked.external).toEqual([]);
 });
 
+test("reglages : volumes separes, qualite graphique et persistance", async ({ page }) => {
+  test.slow();
+  const tracked = trackErrors(page);
+  await page.goto("./?debug=1");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator("#u-menu")).toBeVisible();
+  await page.locator("#u-settings-menu").click();
+  await expect(page.locator("#u-settings")).toBeVisible();
+  await expectAxeClean(page, "reglages 1440 x 900");
+  const setRange = async (selector: string, value: number) => {
+    await page.locator(selector).evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      input.value = String(v);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+  };
+  await setRange("#u-music-volume", 30);
+  await setRange("#u-sfx-volume", 50);
+  await page.locator('.qbtn[data-quality="low"]').click();
+  await expect(page.locator('.qbtn[data-quality="low"]')).toHaveAttribute("aria-pressed", "true");
+  const low = await page.evaluate(() => {
+    const api = (window as unknown as { __hotteNoire: Record<string, any> }).__hotteNoire;
+    const save = JSON.parse(localStorage.getItem("hotte-noire-v2") || "{}");
+    return {
+      music: Number(api.audio.musicVolume),
+      sfx: Number(api.audio.sfxVolume),
+      shadows: Boolean(api.renderer.shadowMap.enabled),
+      fog: Number(api.scene.fog?.density ?? 0),
+      quality: save.quality,
+      saveMusic: Number(save.music),
+      saveSfx: Number(save.sfx),
+    };
+  });
+  expect(low.music).toBeCloseTo(0.3, 5);
+  expect(low.sfx).toBeCloseTo(0.5, 5);
+  expect(low.shadows).toBe(false);
+  expect(low.fog).toBeCloseTo(0.008, 5);
+  expect(low.quality).toBe("low");
+  expect(low.saveMusic).toBeCloseTo(0.3, 5);
+  expect(low.saveSfx).toBeCloseTo(0.5, 5);
+  await page.locator('.qbtn[data-quality="high"]').click();
+  await expect
+    .poll(async () => page.evaluate(() => Boolean((window as unknown as { __hotteNoire: { renderer: { shadowMap: { enabled: boolean } } } }).__hotteNoire.renderer.shadowMap.enabled)))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#u-settings")).toBeHidden();
+
+  await page.reload();
+  await page.locator("#u-settings-menu").click();
+  await expect(page.locator("#u-music-volume")).toHaveValue("30");
+  await expect(page.locator("#u-sfx-volume")).toHaveValue("50");
+  await expect(page.locator('.qbtn[data-quality="high"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#u-settings-close").click();
+  await expect(page.locator("#u-settings")).toBeHidden();
+  await page.locator(".act-card").first().click();
+  await expect.poll(async () => (await engineState(page)).state).toBe("PLAYING");
+  const restored = await page.evaluate(() => {
+    const api = (window as unknown as { __hotteNoire: Record<string, any> }).__hotteNoire;
+    return {
+      music: Number(api.audio.musicVolume),
+      sfx: Number(api.audio.sfxVolume),
+      shadows: Boolean(api.renderer.shadowMap.enabled),
+      fog: Number(api.scene.fog?.density ?? 0),
+    };
+  });
+  expect(restored.music).toBeCloseTo(0.3, 5);
+  expect(restored.sfx).toBeCloseTo(0.5, 5);
+  expect(restored.shadows).toBe(true);
+  expect(restored.fog).toBeCloseTo(0.012, 5);
+  expect(tracked.errors).toEqual([]);
+  expect(tracked.external).toEqual([]);
+});
+
 test("partie, pause, son et fin d'acte acceleree par l'API de debug", async ({ page }) => {
   test.slow();
   const tracked = trackErrors(page);
@@ -288,6 +362,18 @@ test("mobile 390 x 844 : accueil sans debordement", async ({ browser }) => {
   }
   await expect(page.locator(".act-card")).toHaveCount(3);
   await expect(page.locator(".credits").first()).toBeVisible();
+  const settingsButton = await page.locator("#u-settings-menu").boundingBox();
+  expect(settingsButton).not.toBeNull();
+  expect(settingsButton!.width).toBeGreaterThanOrEqual(44);
+  expect(settingsButton!.height).toBeGreaterThanOrEqual(44);
+  await page.locator("#u-settings-menu").tap();
+  await expect(page.locator("#u-settings")).toBeVisible();
+  const panel = await page.locator("#u-settings").boundingBox();
+  expect(panel).not.toBeNull();
+  expect(panel!.x).toBeGreaterThanOrEqual(0);
+  expect(panel!.x + panel!.width).toBeLessThanOrEqual(391);
+  await page.locator("#u-settings-close").tap();
+  await expect(page.locator("#u-settings")).toBeHidden();
   await expectAxeClean(page, "accueil 390 x 844");
   expect(tracked.errors).toEqual([]);
   expect(tracked.external).toEqual([]);

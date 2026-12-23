@@ -1,11 +1,13 @@
 # Fonctionnalités de La Hotte Noire
 
-## Version 1.2.0
+## Version 1.3.0
 
 ### Intégration Hylst.Games
 - ✅ Nom français original, base `/hotte-noire/`, SEO complet et icônes locales
 - ✅ Polices Cinzel et Cormorant Garamond servies localement (OFL), aucune requête externe
 - ✅ Crédits visibles à l'accueil et au bilan (Geoffroy Streit, aide IA, graphismes 3D générés par IA)
+- ✅ Volumes Musique et Effets séparés et persistés, bus audio dédiés, nappe grave et grelots en plus de la boîte à musique
+- ✅ Qualité graphique Auto, Basse ou Haute persistée (pixel ratio, ombres, brume), panneau Réglages nommé au menu et en pause, fermable avec Échap
 - ✅ Boutons son et pause nommés, emplacements de gadgets en vrais boutons avec `aria-pressed`
 - ✅ Difficultés des gardiens : Apprenti, Rôdeur ou Fantôme au menu en trois boutons de 44 px avec `aria-pressed` ; portée de vision, vitesse de suspicion, odorat du chien et délai d'alerte ajustés
 - ✅ Sauvegarde locale versionnée `hotte-noire-v2` : difficulté, sourdine et rangs par acte ; migration tolérante depuis `hotte-noire-best-v1` ; un stockage abîmé retombe sur les valeurs par défaut

@@ -267,3 +267,84 @@ b.r-S { color: var(--gold-hi); } b.r-A { color: #c08aff; } b.r-B { color: #cd8a4
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ reglages */
+.menu-settings { position: absolute; top: 14px; right: 62px; }
+.menu-mute, .menu-settings { z-index: 5; }
+.settings-panel {
+  position: absolute;
+  top: 62px;
+  right: 16px;
+  width: min(306px, calc(100vw - 16px));
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: auto;
+  z-index: 60;
+  color: var(--parch);
+  background: rgba(12, 10, 22, 0.96);
+  border: 1px solid rgba(201, 161, 58, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65);
+}
+.settings-panel[hidden] { display: none; }
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+}
+.settings-head .btn-i { width: 44px; height: 44px; border-radius: 50%; }
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.setting-col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.setting-label { min-width: 60px; font-family: var(--serif); font-size: 12px; letter-spacing: 0.05em; }
+.setting input[type="range"] {
+  flex: 1;
+  min-height: 44px;
+  accent-color: #ffd24a;
+  pointer-events: auto;
+}
+.setting output {
+  min-width: 44px;
+  text-align: right;
+  color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+.qbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.qbtn {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 161, 58, 0.45);
+  background: rgba(20, 16, 30, 0.8);
+  color: var(--parch);
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qbtn[aria-pressed="true"] {
+  color: #1a1408;
+  background: linear-gradient(#ffe48f, #d9a733);
+  border-color: var(--gold-hi);
+}
+@media (max-width: 860px) {
+  .menu-settings { top: 10px; right: 56px; }
+  .settings-panel { top: 58px; right: 8px; }
+}
+@media (pointer: coarse) {
+  .menu-mute, .menu-settings { width: 44px; height: 44px; }
+}

@@ -22,6 +22,8 @@ import { createGadgetMesh } from './models';
 import { makeGlowTexture } from './textures';
 import { bumpRank, readSave, writeSave } from './storage';
 import type { Rank, SaveData } from './storage';
+import { QUALITY_ORDER, resolveQuality } from './quality';
+import type { Quality, QualityPreset } from './quality';
 
 interface Interactable {
   key: string; x: number; z: number; y: number; range: number;
@@ -47,6 +49,7 @@ export class GameEngine {
   private levels: LevelDef[] = createLevels();
   private save!: SaveData;
   private difficulty: Difficulty = 'rodeur';
+  quality: QualityPreset = resolveQuality('auto');
 
   private levelIndex = 0;
   private world!: World;
@@ -126,9 +129,11 @@ export class GameEngine {
       onSelectGadget: (i) => { this.selected = i; },
       onStick: (x, y) => this.input.setStick(x, y),
       onButton: (code, down) => { if (down) this.input.virtualDown(code); else this.input.virtualUp(code); },
+      onSettings: (patch) => this.applySettings(patch),
     }, this.levels.map((l) => l.name));
-    this.audio.setMuted(this.save.muted);
+    this.audio.setVolumes(this.save.music, this.save.sfx, this.save.muted);
     this.ui.setMuteIcon(this.save.muted);
+    this.ui.setSettings({ music: this.save.music, sfx: this.save.sfx, quality: this.save.quality });
     this.ui.setDifficultySelected(this.difficulty);
 
     this.buildAimVisuals();
@@ -136,6 +141,7 @@ export class GameEngine {
     this.resizeObs.observe(container);
     document.addEventListener('visibilitychange', this.onVisibility);
     this.resize();
+    this.applyQuality(this.save.quality);
 
     if (new URLSearchParams(window.location.search).has('debug')) {
       (window as unknown as { __hotteNoire?: GameEngine }).__hotteNoire = this; // point d'entrée de debug / tests
@@ -154,6 +160,7 @@ export class GameEngine {
     this.resizeObs.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.input.dispose();
+    this.ui.dispose();
     this.audio.dispose();
     this.unloadLevel();
     this.renderer.dispose();
@@ -271,6 +278,31 @@ export class GameEngine {
     const muted = this.audio.toggleMute();
     this.save = writeSave({ ...this.save, muted }, this.levels.length);
     return muted;
+  }
+
+  private applySettings(patch: { music?: number; sfx?: number; quality?: Quality }): void {
+    const next: Partial<SaveData> = {};
+    if (typeof patch.music === 'number' && Number.isFinite(patch.music)) next.music = Math.min(1, Math.max(0, patch.music));
+    if (typeof patch.sfx === 'number' && Number.isFinite(patch.sfx)) next.sfx = Math.min(1, Math.max(0, patch.sfx));
+    if (patch.quality && QUALITY_ORDER.includes(patch.quality)) next.quality = patch.quality;
+    this.save = writeSave({ ...this.save, ...next }, this.levels.length);
+    this.audio.setVolumes(this.save.music, this.save.sfx, this.save.muted);
+    this.ui.setSettings({ music: this.save.music, sfx: this.save.sfx, quality: this.save.quality });
+    if (next.quality) this.applyQuality(this.save.quality);
+  }
+
+  private applyQuality(choice: Quality): void {
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const preset = resolveQuality(choice, {
+      hardwareConcurrency: nav.hardwareConcurrency,
+      deviceMemory: nav.deviceMemory,
+      saveData: nav.connection?.saveData,
+    });
+    this.quality = preset;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap));
+    this.renderer.shadowMap.enabled = preset.shadows;
+    if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.density = preset.fogDensity;
+    if (this.container) this.resize();
   }
 
   private toMenu(): void {

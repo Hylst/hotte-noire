@@ -33,3 +33,5 @@ Création : Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes 3D génér
 
 - Email : geoffroy.streit@ik.me
 - Site : [games.hylst.fr](https://games.hylst.fr/)
+
+Le panneau Réglages du menu et de la pause règle les volumes Musique et Effets séparément et la qualité graphique (Auto, Basse ou Haute) ; la progression, les réglages et les rangs restent dans la sauvegarde locale `hotte-noire-v2`.

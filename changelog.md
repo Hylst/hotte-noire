@@ -1,5 +1,12 @@
 # Changelog de La Hotte Noire
 
+## 1.3.0 (23/12/2026)
+
+- Volumes Musique et Effets séparés et persistés dans `hotte-noire-v2` (migration tolérante conservée), sourdine inchangée ; bus Musique et Effets dédiés.
+- Audio enrichi : nappe grave tenue en accord mineur et grelots lointains discrets s'ajoutent à la boîte à musique et à l'ambiance de feu.
+- Qualité graphique Auto, Basse ou Haute persistée et appliquée aussitôt (pixel ratio plafonné, ombres, densité de brume) ; Auto choisit Basse en économie de données ou sur appareil modeste.
+- Panneau Réglages nommé au menu et dans la pause, curseurs et boutons de 44 px, boutons qualité `aria-pressed`, fermable avec Échap ; 25 tests Vitest et 8 parcours Playwright avec axe-core.
+
 ## 1.2.0 (23/12/2026)
 
 - Difficultés des gardiens : Apprenti, Rôdeur et Fantôme au menu dans un groupe nommé avec trois boutons de 44 px et `aria-pressed` ; portée de vision, vitesse de suspicion, rayon d'odorat du chien et délai d'alerte ajustés.

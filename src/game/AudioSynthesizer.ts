@@ -12,16 +12,22 @@ export class AudioSynthesizer {
   private master!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
+  private musicVolumeNode: GainNode | null = null;
+  private sfxVolumeNode: GainNode | null = null;
   private fireGain!: GainNode;
   private reverbSend!: GainNode;
   private noiseBuf!: AudioBuffer;
   private pinkBuf!: AudioBuffer;
   muted = false;
+  musicVolume = 0.7;
+  sfxVolume = 0.85;
   private tension = 0;
   private alertMode = false;
   private nextBeat = 0;
   private nextNote = 0;
   private nextPop = 0;
+  private nextPad = 0;
+  private padCount = 0;
   private noteIdx = 3;
   private fireProx = 0;
 
@@ -40,8 +46,12 @@ export class AudioSynthesizer {
     const comp = c.createDynamicsCompressor();
     this.master.connect(comp);
     comp.connect(c.destination);
-    this.sfxBus = c.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
-    this.musicBus = c.createGain(); this.musicBus.gain.value = 1; this.musicBus.connect(this.master);
+    this.sfxBus = c.createGain(); this.sfxBus.gain.value = 0.9;
+    this.sfxVolumeNode = c.createGain(); this.sfxVolumeNode.gain.value = this.sfxVolume;
+    this.sfxBus.connect(this.sfxVolumeNode); this.sfxVolumeNode.connect(this.master);
+    this.musicBus = c.createGain(); this.musicBus.gain.value = 1;
+    this.musicVolumeNode = c.createGain(); this.musicVolumeNode.gain.value = this.musicVolume;
+    this.musicBus.connect(this.musicVolumeNode); this.musicVolumeNode.connect(this.master);
 
     // réverbération convolutive à réponse impulsionnelle générée
     const conv = c.createConvolver();
@@ -89,11 +99,26 @@ export class AudioSynthesizer {
 
     this.nextNote = c.currentTime + 1.2;
     this.nextPop = c.currentTime + 0.3;
+    this.nextPad = c.currentTime + 2.4;
+    this.padCount = 0;
+  }
+
+  /** Volumes Musique et Effets separes, bornes entre 0 et 1, et sourdine. */
+  setVolumes(music: number, sfx: number, muted = this.muted): void {
+    const unit = (value: number, fallback: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);
+    this.musicVolume = unit(Number(music), this.musicVolume);
+    this.sfxVolume = unit(Number(sfx), this.sfxVolume);
+    this.muted = Boolean(muted);
+    if (this.ctx) {
+      const t = this.ctx.currentTime;
+      this.musicVolumeNode?.gain.setTargetAtTime(this.musicVolume, t, 0.04);
+      this.sfxVolumeNode?.gain.setTargetAtTime(this.sfxVolume, t, 0.04);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, t, 0.04);
+    }
   }
 
   setMuted(m: boolean): void {
-    this.muted = m;
-    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
+    this.setVolumes(this.musicVolume, this.sfxVolume, m);
   }
   toggleMute(): boolean { this.setMuted(!this.muted); return this.muted; }
 
@@ -145,6 +170,13 @@ export class AudioSynthesizer {
     while (this.nextNote < now + 0.15) {
       if (Math.random() > 0.12) this.musicNote(this.nextNote);
       this.nextNote += this.alertMode ? 0.75 : 1.2 + Math.random() * 1.5;
+    }
+    // nappe grave et grelots lointains : enrichit la boite a musique sans masquer le tension
+    if (this.nextPad < now) {
+      this.pad(now + 0.05);
+      if (this.padCount % 2 === 0) this.jingle(now + 1.1);
+      this.padCount += 1;
+      this.nextPad = now + 5.2;
     }
     const mt = this.alertMode ? 0.3 : 1 - this.tension * 0.55;
     this.musicBus.gain.setTargetAtTime(mt, now, 0.4);
@@ -204,6 +236,38 @@ export class AudioSynthesizer {
     });
     g.connect(this.musicBus);
     this.send(g, 0.9);
+  }
+
+  /** Nappe grave tenue : accord mineur doux qui enveloppe la boite a musique. */
+  private pad(t: number): void {
+    const c = this.ctx!;
+    const chord = [110, 164.81, 220];
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.028, t + 1.2);
+    g.gain.linearRampToValueAtTime(0.0001, t + 4.6);
+    chord.forEach((freq, i) => {
+      const o = this.osc(i % 2 === 0 ? 'sine' : 'triangle', freq * (1 + (i - 1) * 0.0015), t, 4.7);
+      const og = c.createGain();
+      og.gain.value = i === 0 ? 1 : 0.55;
+      o.connect(og);
+      og.connect(g);
+    });
+    g.connect(this.musicBus);
+    this.send(g, 0.45);
+  }
+
+  /** Grelots cristallins tres discrets, toutes les deux nappes. */
+  private jingle(t: number): void {
+    const c = this.ctx!;
+    [2093, 2637, 3136].forEach((freq, i) => {
+      const o = this.osc('sine', freq * (1 + (Math.random() - 0.5) * 0.01), t + i * 0.16, 0.5);
+      const g = c.createGain();
+      this.env(g.gain, t + i * 0.16, 0.012, 0.005, 0.45);
+      o.connect(g);
+      g.connect(this.musicBus);
+      this.send(g, 0.6);
+    });
   }
 
   private heartbeat(t: number, k: number): void {

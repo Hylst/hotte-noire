@@ -54,19 +54,37 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       version: 2,
       difficulty: "rodeur",
       muted: false,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: [null, null, null],
     });
     expect(normalizeSave({ difficulty: "inconnue", muted: "oui", ranks: ["S", "X", "B"] }, 3)).toEqual({
       version: 2,
       difficulty: "rodeur",
       muted: false,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: ["S", null, "B"],
     });
     expect(normalizeSave({ difficulty: "fantome", muted: true, ranks: ["A"] }, 3)).toEqual({
       version: 2,
       difficulty: "fantome",
       muted: true,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: ["A", null, null],
+    });
+    expect(normalizeSave({ music: 2, sfx: -1, quality: "ultra", ranks: [] }, 1)).toEqual({
+      version: 2,
+      difficulty: "rodeur",
+      muted: false,
+      music: 1,
+      sfx: 0,
+      quality: "auto",
+      ranks: [null],
     });
     expect(normalizeSave(["S", "A", "B"], 3).ranks).toEqual([null, null, null]);
   });
@@ -80,6 +98,9 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       version: 2,
       difficulty: "fantome",
       muted: true,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: ["A", null, "S"],
     });
   });
@@ -90,6 +111,9 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       version: 2,
       difficulty: "rodeur",
       muted: false,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: ["S", null, "B"],
     });
     const brokenV2 = memoryStorage({
@@ -100,6 +124,9 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       version: 2,
       difficulty: "rodeur",
       muted: false,
+      music: 0.7,
+      sfx: 0.85,
+      quality: "auto",
       ranks: ["A", "B", null],
     });
     const brokenBoth = memoryStorage({ [STORAGE_KEY]: "null", [LEGACY_STORAGE_KEY]: "{broken" });
@@ -109,7 +136,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
   it("ecrit la sauvegarde normalisee dans la cle v2", () => {
     const storage = memoryStorage();
     const saved = writeSave(
-      { version: 2, difficulty: "apprenti", muted: true, ranks: ["S", "X", "A"] as unknown as Array<"S" | "A" | "B" | null> },
+      { version: 2, difficulty: "apprenti", muted: true, music: 0.4, sfx: 0.6, quality: "high", ranks: ["S", "X", "A"] as unknown as Array<"S" | "A" | "B" | null> },
       3,
       storage,
     );
