@@ -8,7 +8,7 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 
 ## Comment jouer
 
-- Choisissez un des trois actes : Le Chalet du Bûcheron, La Demeure Bourgeoise ou Le Manoir du Gouverneur.
+- Choisissez une difficulté des gardiens (Apprenti, Rôdeur ou Fantôme) puis l'un des trois actes : Le Chalet du Bûcheron, La Demeure Bourgeoise ou Le Manoir du Gouverneur.
 - Chaque acte demande de saboter tous les cadeaux (3, 5 puis 7 selon l'acte) puis de rejoindre la cheminée.
 - Les objectifs secondaires sont le Saboteur Gourmet (saboter le lait et les biscuits) et le Fantôme Absolu (terminer sans aucune alerte).
 - Éteignez les lampes avec E près d'un interrupteur ou débranchez le sapin pour réduire votre exposition.
@@ -16,7 +16,7 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 - Maintenez E sur un cadeau ou sur le lait et les biscuits pour les saboter.
 - Lancez un gadget en maintenant le clic gauche pour viser puis en relâchant : Charbon (bruit de diversion), Bombe de suie (coupe les cônes de vision 8 s) ou Nonos somnifère (endort un chien 20 s).
 - Si un gardien vous repère, une alerte rouge de 10 secondes démarre : sprintez vers la cheminée pour fuir, ou terminez la mission si tous les cadeaux sont sabotés.
-- Le rang final (S, A ou B) dépend du Saboteur Gourmet et du Fantôme Absolu ; les meilleurs rangs sont conservés localement par acte.
+- Le rang final (S, A ou B) dépend du Saboteur Gourmet et du Fantôme Absolu ; la difficulté, la sourdine et les meilleurs rangs par acte sont conservés dans `hotte-noire-v2` (migration depuis `hotte-noire-best-v1`).
 
 ## Contrôles
 
@@ -29,6 +29,7 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 | Choisir un gadget | Molette, 1, 2, 3 ou clic sur les emplacements | Boutons 1 à 3 |
 | Viser et lancer | Maintenir le clic gauche, viser, relâcher | Toucher la scène pour viser, relâcher pour lancer |
 | Pause | P ou Échap | Bouton Pause |
+| Difficulté des gardiens | Menu : Apprenti, Rôdeur, Fantôme | Boutons tactiles de 44 px |
 | Couper le son | Bouton son | Bouton son |
 
 ## Structure
@@ -55,7 +56,7 @@ hotte-noire-game-development/
 │   └── game/
 │       ├── GameEngine.ts
 │       ├── UIManager.ts
-│       ├── storage.ts       # Sauvegarde normalisée des rangs
+│       ├── storage.ts       # Sauvegarde v2 (difficulté, sourdine, rangs) et migration v1
 │       ├── Input.ts
 │       ├── Player.ts
 │       ├── Enemy.ts

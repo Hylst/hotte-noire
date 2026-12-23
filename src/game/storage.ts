@@ -1,11 +1,27 @@
 // ============================================================================
-//  Sauvegarde locale des meilleurs rangs par acte.
+//  Sauvegarde locale versionnee de La Hotte Noire : difficultes, rangs par acte
+//  et sourdine. L'ancienne cle hotte-noire-best-v1 est migree en lecture.
 //  Un stockage abime ou d'une autre forme ne doit jamais bloquer le menu.
 // ============================================================================
+import { DIFFICULTY_ORDER } from './types';
+import type { Difficulty } from './types';
 
 export type Rank = 'S' | 'A' | 'B';
 
-export const STORAGE_KEY = 'hotte-noire-best-v1';
+export const STORAGE_KEY = 'hotte-noire-v2';
+export const LEGACY_STORAGE_KEY = 'hotte-noire-best-v1';
+
+export interface SaveData {
+  version: 2;
+  difficulty: Difficulty;
+  muted: boolean;
+  ranks: Array<Rank | null>;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
 
 const VALID_RANKS: ReadonlySet<string> = new Set<Rank>(['S', 'A', 'B']);
 
@@ -25,4 +41,65 @@ export function rankValue(rank: Rank | null): number {
   if (rank === 'A') return 2;
   if (rank === 'B') return 1;
   return 0;
+}
+
+export function normalizeSave(raw: unknown, count: number): SaveData {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const difficulty = typeof src.difficulty === 'string' && DIFFICULTY_ORDER.includes(src.difficulty as Difficulty)
+    ? (src.difficulty as Difficulty)
+    : 'rodeur';
+  return {
+    version: 2,
+    difficulty,
+    muted: typeof src.muted === 'boolean' ? src.muted : false,
+    ranks: normalizeRanks(src.ranks, count),
+  };
+}
+
+function defaultStorage(): StorageLike | undefined {
+  return typeof localStorage !== 'undefined' ? localStorage : undefined;
+}
+
+export function readSave(count: number, storage: StorageLike | undefined = defaultStorage()): SaveData {
+  if (storage) {
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return normalizeSave(parsed, count);
+      }
+    } catch {
+      /* sauvegarde v2 illisible : on tente la migration de l'ancienne cle */
+    }
+    try {
+      const legacy = storage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy !== null) {
+        return normalizeSave({ ranks: normalizeRanks(JSON.parse(legacy), count) }, count);
+      }
+    } catch {
+      /* ancienne sauvegarde illisible : valeurs par defaut */
+    }
+  }
+  return normalizeSave(null, count);
+}
+
+export function writeSave(
+  save: SaveData,
+  count: number,
+  storage: StorageLike | undefined = defaultStorage(),
+): SaveData {
+  const clean = normalizeSave(save, count);
+  try {
+    storage?.setItem(STORAGE_KEY, JSON.stringify(clean));
+  } catch {
+    /* stockage indisponible : la partie continue sans persistance */
+  }
+  return clean;
+}
+
+export function bumpRank(save: SaveData, index: number, rank: Rank, count: number): SaveData {
+  const clean = normalizeSave(save, count);
+  const ranks = [...clean.ranks];
+  if (index >= 0 && index < ranks.length && rankValue(rank) > rankValue(ranks[index])) ranks[index] = rank;
+  return { ...clean, ranks };
 }

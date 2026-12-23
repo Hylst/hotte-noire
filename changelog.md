@@ -1,5 +1,12 @@
 # Changelog de La Hotte Noire
 
+## 1.2.0 (23/12/2026)
+
+- Difficultés des gardiens : Apprenti, Rôdeur et Fantôme au menu dans un groupe nommé avec trois boutons de 44 px et `aria-pressed` ; portée de vision, vitesse de suspicion, rayon d'odorat du chien et délai d'alerte ajustés.
+- Sauvegarde locale versionnée `hotte-noire-v2` : difficulté, sourdine et meilleurs rangs par acte ; migration tolérante depuis `hotte-noire-best-v1` ; un stockage abîmé des deux clés retombe sur les valeurs par défaut.
+- E2E d'un acte I terminé par les commandes réelles de sabotage (maintien E) et de sortie (E à la cheminée), sans appeler `finish()` ; gardiens neutralisés et positions posées par l'API de debug.
+- 20 tests Vitest et 7 parcours Playwright avec axe-core ; `check-touch` et `check-save-resilience` étendus (boutons de difficulté, `hotte-noire-v2` et legacy).
+
 ## 1.1.0 (23/12/2026)
 
 - Commandes tactiles : joystick de déplacement à gauche, six boutons de 44 px (gadgets 1 à 3, Courir, Accroupi, Agir), accroupi au tap, visée au doigt sur la scène puis lancer du gadget au relâchement ; le clavier et la souris restent disponibles.

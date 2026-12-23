@@ -10,6 +10,50 @@ export type EnemyKind = 'father' | 'child' | 'dog';
 export type Facing = 'n' | 's' | 'e' | 'w';
 export type GadgetKind = 'coal' | 'soot' | 'nonos';
 
+export type Difficulty = 'apprenti' | 'rodeur' | 'fantome';
+
+export interface DifficultyConfig {
+  id: Difficulty;
+  name: string;
+  desc: string;
+  visionMul: number;
+  suspMul: number;
+  smellMul: number;
+  panicMul: number;
+}
+
+export const DIFFICULTY_ORDER: Difficulty[] = ['apprenti', 'rodeur', 'fantome'];
+
+export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
+  apprenti: {
+    id: 'apprenti',
+    name: 'Apprenti',
+    desc: 'Gardiens moins attentifs, chien moins sensible et alerte plus longue.',
+    visionMul: 0.8,
+    suspMul: 0.65,
+    smellMul: 0.72,
+    panicMul: 1.3,
+  },
+  rodeur: {
+    id: 'rodeur',
+    name: 'Rôdeur',
+    desc: 'L\'équilibre de référence de la Nuit Sainte.',
+    visionMul: 1,
+    suspMul: 1,
+    smellMul: 1,
+    panicMul: 1,
+  },
+  fantome: {
+    id: 'fantome',
+    name: 'Fantôme',
+    desc: 'Gardiens plus vigilants, chien plus sensible et alerte plus courte.',
+    visionMul: 1.15,
+    suspMul: 1.35,
+    smellMul: 1.2,
+    panicMul: 0.8,
+  },
+};
+
 export type FurnitureType =
   | 'sofa' | 'armchair' | 'table' | 'coffeetable' | 'bed' | 'wardrobe'
   | 'bookshelf' | 'counter' | 'fridge' | 'rug' | 'lamp' | 'tree'

@@ -1,5 +1,12 @@
 # TODO de La Hotte Noire
 
+## Intégration 1.2.0 (23/12/2026)
+
+- [x] Difficultés Apprenti, Rôdeur et Fantôme au menu (trois boutons de 44 px, `aria-pressed`), portée de vision, suspicion, odorat du chien et délai d'alerte ajustés.
+- [x] Sauvegarde versionnée `hotte-noire-v2` (difficulté, sourdine, rangs), migration depuis `hotte-noire-best-v1`, tolérance aux données abîmées.
+- [x] E2E d'un acte I terminé par les commandes E de sabotage et de sortie, sans `finish()` ; 20 tests Vitest et 7 E2E Playwright.
+- [x] `check-touch` et `check-save-resilience` étendus.
+
 ## Intégration 1.1.0 (23/12/2026)
 
 - [x] Commandes tactiles : joystick, six boutons de 44 px, accroupi, visée et lancer au doigt.
@@ -18,5 +25,4 @@
 
 ## Améliorations futures proposées
 
-- [ ] Choix de la difficulté ou mode sans alerte.
 - [ ] Actes supplémentaires et nouveaux gadgets.

@@ -4,8 +4,8 @@
 //  interactions, gadgets, orchestration de tous les modules.
 // ============================================================================
 import * as THREE from 'three';
-import { CFG } from './types';
-import type { GameState, GadgetKind, LevelDef, Vec2 } from './types';
+import { CFG, DIFFICULTIES, DIFFICULTY_ORDER } from './types';
+import type { Difficulty, GameState, GadgetKind, LevelDef, Vec2 } from './types';
 import { createLevels } from './levels';
 import { LevelBuilder } from './LevelBuilder';
 import type { World } from './World';
@@ -20,8 +20,8 @@ import { Input } from './Input';
 import { castRay, distToBox } from './raycast2d';
 import { createGadgetMesh } from './models';
 import { makeGlowTexture } from './textures';
-import { STORAGE_KEY, normalizeRanks, rankValue } from './storage';
-import type { Rank } from './storage';
+import { bumpRank, readSave, writeSave } from './storage';
+import type { Rank, SaveData } from './storage';
 
 interface Interactable {
   key: string; x: number; z: number; y: number; range: number;
@@ -45,6 +45,8 @@ export class GameEngine {
   private audio = new AudioSynthesizer();
   private ui: UIManager;
   private levels: LevelDef[] = createLevels();
+  private save!: SaveData;
+  private difficulty: Difficulty = 'rodeur';
 
   private levelIndex = 0;
   private world!: World;
@@ -87,6 +89,8 @@ export class GameEngine {
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.save = writeSave(readSave(this.levels.length), this.levels.length);
+    this.difficulty = this.save.difficulty;
     container.innerHTML = '';
     container.style.overflow = 'hidden';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -117,11 +121,15 @@ export class GameEngine {
       onRestart: () => { this.audio.init(); this.startLevel(this.levelIndex); },
       onNext: () => this.startLevel(Math.min(this.levels.length - 1, this.levelIndex + 1)),
       onMenu: () => this.toMenu(),
-      onMute: () => { this.audio.init(); return this.audio.toggleMute(); },
+      onMute: () => this.toggleMute(),
+      onDifficulty: (id) => this.setDifficulty(id),
       onSelectGadget: (i) => { this.selected = i; },
       onStick: (x, y) => this.input.setStick(x, y),
       onButton: (code, down) => { if (down) this.input.virtualDown(code); else this.input.virtualUp(code); },
     }, this.levels.map((l) => l.name));
+    this.audio.setMuted(this.save.muted);
+    this.ui.setMuteIcon(this.save.muted);
+    this.ui.setDifficultySelected(this.difficulty);
 
     this.buildAimVisuals();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -219,8 +227,9 @@ export class GameEngine {
     this.player = new Player(this.world);
     this.scene.add(this.player.group);
     this.stealth = new StealthAndLightEngine(this.world);
+    const difficultyCfg = DIFFICULTIES[this.difficulty];
     for (const ed of def.enemies) {
-      this.enemies.push(ed.kind === 'dog' ? new Dog(ed, this.world) : new Guard(ed, this.world));
+      this.enemies.push(ed.kind === 'dog' ? new Dog(ed, this.world, difficultyCfg) : new Guard(ed, this.world, difficultyCfg));
     }
     this.ctx = {
       world: this.world, player: this.player, stealth: this.stealth, audio: this.audio,
@@ -246,11 +255,22 @@ export class GameEngine {
   }
 
   private bestRanks(): Array<Rank | null> {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return normalizeRanks(raw ? JSON.parse(raw) : null, this.levels.length);
-    } catch { /* stockage indisponible ou abime */ }
-    return normalizeRanks(null, this.levels.length);
+    return this.save.ranks;
+  }
+
+  private setDifficulty(id: Difficulty): void {
+    if (!DIFFICULTY_ORDER.includes(id)) return;
+    this.difficulty = id;
+    this.save = writeSave({ ...this.save, difficulty: id }, this.levels.length);
+    this.ui.setDifficultySelected(id);
+    this.audio.click();
+  }
+
+  private toggleMute(): boolean {
+    this.audio.init();
+    const muted = this.audio.toggleMute();
+    this.save = writeSave({ ...this.save, muted }, this.levels.length);
+    return muted;
   }
 
   private toMenu(): void {
@@ -258,7 +278,7 @@ export class GameEngine {
     this.state = 'MENU';
     this.player.group.visible = false;
     this.player.x = this.player.z = -200;
-    this.ui.showMenu(this.levels.map((l) => l.subtitle), this.bestRanks());
+    this.ui.showMenu(this.levels.map((l) => l.subtitle), this.bestRanks(), this.difficulty);
     this.audio.resume();
     this.audio.setTension(0, false, 0);
   }
@@ -287,7 +307,7 @@ export class GameEngine {
     if (this.state !== 'PLAYING') return;
     this.state = 'ALERT_ESCAPE';
     this.alerts++;
-    this.panic = CFG.PANIC_TIME;
+    this.panic = CFG.PANIC_TIME * DIFFICULTIES[this.difficulty].panicMul;
     this.alertAge = 0;
     this.lastTickSec = -1;
     this.aiming = false;
@@ -315,6 +335,7 @@ export class GameEngine {
       { label: 'Cadeaux remplacés par du charbon', value: `${done} / ${total}`, ok: done >= total },
       { label: 'Saboteur Gourmet (lait & biscuits)', value: snack ? 'accompli' : 'raté', ok: snack },
       { label: 'Fantôme Absolu (aucune alerte)', value: ghost ? 'accompli' : `${this.alerts} alerte(s)`, ok: ghost },
+      { label: 'Difficulté des gardiens', value: DIFFICULTIES[this.difficulty].name },
       { label: 'Durée de la mission', value: `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` },
     ];
     this.aiming = false;
@@ -326,9 +347,7 @@ export class GameEngine {
       this.state = 'VICTORY';
       this.player.group.visible = false;
       const rank: Rank = snack && ghost ? 'S' : snack || ghost ? 'A' : 'B';
-      const best = this.bestRanks();
-      if (rankValue(rank) > rankValue(best[this.levelIndex])) best[this.levelIndex] = rank;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(best)); } catch { /* ignore */ }
+      this.save = writeSave(bumpRank(this.save, this.levelIndex, rank, this.levels.length), this.levels.length);
       this.audio.chime(true);
       this.audio.laugh();
       this.ui.showEnd({ victory: true, title: 'Nuit Sainte Corrompue', reason: 'La Hotte Noire remonte par la cheminée, la hotte pleine de charbon.', rank, lines, hasNext: this.levelIndex < this.levels.length - 1 });

@@ -3,7 +3,8 @@
 //  écrans de menu / pause / bilan. DOM pur (aucune dépendance React).
 // ============================================================================
 import * as THREE from 'three';
-import type { GadgetKind } from './types';
+import { DIFFICULTIES, DIFFICULTY_ORDER } from './types';
+import type { Difficulty, GadgetKind } from './types';
 import type { Rank } from './storage';
 
 export interface UICallbacks {
@@ -14,6 +15,7 @@ export interface UICallbacks {
   onNext(): void;
   onMenu(): void;
   onMute(): boolean;
+  onDifficulty(id: Difficulty): void;
   onSelectGadget(i: number): void;
   onStick(x: number, y: number): void;
   onButton(code: string, down: boolean): void;
@@ -73,6 +75,9 @@ export class UIManager {
     this.$('#u-end-menu').onclick = () => cb.onMenu();
     root.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => {
       el.onclick = () => cb.onStart(Number(el.dataset.act));
+    });
+    root.querySelectorAll<HTMLElement>('[data-diff]').forEach((el) => {
+      el.onclick = () => cb.onDifficulty(el.dataset.diff as Difficulty);
     });
     this.buildGadgetBar();
     this.initTouch();
@@ -204,6 +209,12 @@ export class UIManager {
         <h2 class="logo-sub">L'Ombre de la Nuit Sainte</h2>
         <p class="lore">Ce soir, la hotte est noire et les cheminées sont grandes ouvertes. Glissez-vous dans l'ombre, éteignez les lueurs, et remplacez chaque cadeau par du charbon.</p>
         <div class="cards">${cards}</div>
+        <div class="difficulty" role="group" aria-label="Difficulté des gardiens">
+          <span class="diff-title">Difficulté des gardiens</span>
+          <div class="diff-btns">
+            ${DIFFICULTY_ORDER.map((id) => `<button class="diff-btn" type="button" data-diff="${id}" aria-pressed="${id === 'rodeur' ? 'true' : 'false'}" title="${DIFFICULTIES[id].desc}">${DIFFICULTIES[id].name}</button>`).join('')}
+          </div>
+        </div>
         <div class="controls">
           <div><b>Z Q S D</b> / flèches — se déplacer</div>
           <div><b>Maj</b> — courir (6.5 m de bruit)</div>
@@ -259,9 +270,10 @@ export class UIManager {
   }
 
   // ------------------------------------------------------------- écrans
-  showMenu(levelSubs: string[], best: Array<Rank | null>): void {
+  showMenu(levelSubs: string[], best: Array<Rank | null>, difficulty?: Difficulty): void {
     levelSubs.forEach((s, i) => { this.$(`#u-sub-${i}`).textContent = s; });
     best.forEach((b, i) => { this.$(`#u-best-${i}`).innerHTML = b ? `Meilleur rang : <b class="r-${b}">${b}</b>` : 'Jamais terminé'; });
+    if (difficulty) this.setDifficultySelected(difficulty);
     this.$('#u-menu').style.display = 'flex';
     this.$('#u-pausescreen').style.display = 'none';
     this.$('#u-end').style.display = 'none';
@@ -278,6 +290,14 @@ export class UIManager {
       button.setAttribute('aria-label', muted ? 'Activer le son' : 'Couper le son');
       button.setAttribute('aria-pressed', muted ? 'true' : 'false');
     }
+  }
+
+  setDifficultySelected(id: Difficulty): void {
+    this.root.querySelectorAll<HTMLElement>('[data-diff]').forEach((button) => {
+      const on = button.dataset.diff === id;
+      button.classList.toggle('sel', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   showEnd(r: EndReport): void {

@@ -5,8 +5,8 @@
 //   • Dog : anneau d'odorat pulsant, aboiement, poursuite, Nonos somnifère.
 // ============================================================================
 import * as THREE from 'three';
-import { CFG } from './types';
-import type { EnemyDef, EnemyKind, EnemyState, Vec2 } from './types';
+import { CFG, DIFFICULTIES } from './types';
+import type { DifficultyConfig, EnemyDef, EnemyKind, EnemyState, Vec2 } from './types';
 import { VisionConeMesh } from './VisionConeMesh';
 import { resolveCircleBoxes, angleDiff, distToBox } from './raycast2d';
 import { createFather, createChild, createDog } from './models';
@@ -180,17 +180,17 @@ export class Guard extends Enemy {
   private burstOn = true;
   private burstT = 1;
 
-  constructor(def: EnemyDef, world: World) {
+  constructor(def: EnemyDef, world: World, difficulty: DifficultyConfig = DIFFICULTIES.rodeur) {
     super(def, world);
     this.kind = def.kind === 'child' ? 'child' : 'father';
     const child = this.kind === 'child';
     this.rig = child ? createChild() : createFather();
     this.fov = child ? (88 * Math.PI) / 180 : (66 * Math.PI) / 180;
-    this.range = child ? 5 : 8;
+    this.range = (child ? 5 : 8) * difficulty.visionMul;
     this.turnRate = child ? 9 : 4;
     this.speed = def.speed ?? (child ? 3.2 : 2.0);
     this.alertSpeed = child ? 4.7 : 4.0;
-    this.suspRate = child ? 3.4 : 0.95;
+    this.suspRate = (child ? 3.4 : 0.95) * difficulty.suspMul;
     this.decay = child ? 0.22 : 0.32;
     this.group.add(this.rig.group);
     world.root.add(this.group);
@@ -216,7 +216,7 @@ export class Guard extends Enemy {
 
   torchInfo(): TorchInfo | null {
     if (!this.torch) return null;
-    return { x: this.x, z: this.z, heading: this.heading, range: 8, half: 0.4 };
+    return { x: this.x, z: this.z, heading: this.heading, range: this.range, half: 0.4 };
   }
 
   // ------------------------------------------------------------------ boucle
@@ -525,10 +525,12 @@ export class Dog extends Enemy {
   private fillMat: THREE.MeshBasicMaterial;
   private ring: THREE.Group;
   private zzz: THREE.Sprite[] = [];
+  private smellRadiusValue: number;
 
-  constructor(def: EnemyDef, world: World) {
+  constructor(def: EnemyDef, world: World, difficulty: DifficultyConfig = DIFFICULTIES.rodeur) {
     super(def, world);
     this.home = { x: def.x, z: def.z };
+    this.smellRadiusValue = CFG.DOG_SMELL_RADIUS * difficulty.smellMul;
     this.rig = createDog();
     this.group.add(this.rig.group);
     this.heading = Math.PI * 0.5;
@@ -538,8 +540,8 @@ export class Dog extends Enemy {
     this.ring = new THREE.Group();
     this.ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
     this.fillMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
-    const band = new THREE.Mesh(new THREE.RingGeometry(CFG.DOG_SMELL_RADIUS - 0.14, CFG.DOG_SMELL_RADIUS, 72), this.ringMat);
-    const fill = new THREE.Mesh(new THREE.CircleGeometry(CFG.DOG_SMELL_RADIUS, 48), this.fillMat);
+    const band = new THREE.Mesh(new THREE.RingGeometry(this.smellRadiusValue - 0.14, this.smellRadiusValue, 72), this.ringMat);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(this.smellRadiusValue, 48), this.fillMat);
     band.rotation.x = fill.rotation.x = -Math.PI / 2;
     band.renderOrder = fill.renderOrder = 1;
     this.ring.add(band, fill);
@@ -595,7 +597,7 @@ export class Dog extends Enemy {
       case 'SLEEP':
         this.suspicion = Math.max(0, Math.min(0.9, (7.5 - d) / 4));
         if (ctx.alert) this.wake(ctx, false);
-        else if (d < CFG.DOG_SMELL_RADIUS || (p.sprinting && d < CFG.DOG_SPRINT_WAKE)) this.wake(ctx, true);
+        else if (d < this.smellRadiusValue || (p.sprinting && d < this.smellRadiusValue * (CFG.DOG_SPRINT_WAKE / CFG.DOG_SMELL_RADIUS))) this.wake(ctx, true);
         break;
       case 'SEDATED':
         this.suspicion = 0;
@@ -622,7 +624,7 @@ export class Dog extends Enemy {
         this.state = 'PATROL';
         this.suspicion = 0;
         if (ctx.alert) { this.wake(ctx, false); break; }
-        if (d < CFG.DOG_SMELL_RADIUS || (p.sprinting && d < CFG.DOG_SPRINT_WAKE)) { this.wake(ctx, true); break; }
+        if (d < this.smellRadiusValue || (p.sprinting && d < this.smellRadiusValue * (CFG.DOG_SPRINT_WAKE / CFG.DOG_SMELL_RADIUS))) { this.wake(ctx, true); break; }
         if (this.followPath(dt, 3.2, 8)) { this.mode = 'SLEEP'; this.heading = Math.PI * 0.5; }
         break;
       }

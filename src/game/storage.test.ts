@@ -1,9 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { normalizeRanks, rankValue, STORAGE_KEY } from "./storage";
+import {
+  bumpRank,
+  LEGACY_STORAGE_KEY,
+  normalizeRanks,
+  normalizeSave,
+  rankValue,
+  readSave,
+  STORAGE_KEY,
+  writeSave,
+} from "./storage";
 
-describe("sauvegarde des rangs de La Hotte Noire", () => {
-  it("utilise la cle locale du jeu", () => {
-    expect(STORAGE_KEY).toBe("hotte-noire-best-v1");
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map<string, string>(Object.entries(initial));
+  return {
+    getItem: (key: string) => (values.has(key) ? values.get(key)! : null),
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+}
+
+describe("rangs et sauvegarde de La Hotte Noire", () => {
+  it("utilise une cle v2 et conserve l'ancienne cle comme legacy", () => {
+    expect(STORAGE_KEY).toBe("hotte-noire-v2");
+    expect(LEGACY_STORAGE_KEY).toBe("hotte-noire-best-v1");
   });
 
   it("retombe sur des rangs vides pour toute valeur abimee", () => {
@@ -27,5 +47,84 @@ describe("sauvegarde des rangs de La Hotte Noire", () => {
     expect(rankValue("A")).toBeGreaterThan(rankValue("B"));
     expect(rankValue("B")).toBeGreaterThan(rankValue(null));
     expect(rankValue(null)).toBe(0);
+  });
+
+  it("normalise une sauvegarde v2 en tolerance les champs invalides", () => {
+    expect(normalizeSave(null, 3)).toEqual({
+      version: 2,
+      difficulty: "rodeur",
+      muted: false,
+      ranks: [null, null, null],
+    });
+    expect(normalizeSave({ difficulty: "inconnue", muted: "oui", ranks: ["S", "X", "B"] }, 3)).toEqual({
+      version: 2,
+      difficulty: "rodeur",
+      muted: false,
+      ranks: ["S", null, "B"],
+    });
+    expect(normalizeSave({ difficulty: "fantome", muted: true, ranks: ["A"] }, 3)).toEqual({
+      version: 2,
+      difficulty: "fantome",
+      muted: true,
+      ranks: ["A", null, null],
+    });
+    expect(normalizeSave(["S", "A", "B"], 3).ranks).toEqual([null, null, null]);
+  });
+
+  it("lit la sauvegarde v2 et priorite sur la legacy", () => {
+    const storage = memoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ difficulty: "fantome", muted: true, ranks: ["A", null, "S"] }),
+      [LEGACY_STORAGE_KEY]: JSON.stringify(["B", "B", "B"]),
+    });
+    expect(readSave(3, storage)).toEqual({
+      version: 2,
+      difficulty: "fantome",
+      muted: true,
+      ranks: ["A", null, "S"],
+    });
+  });
+
+  it("migre les rangs de l'ancienne cle quand la v2 est absente ou abimee", () => {
+    const legacy = memoryStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify(["S", null, "B"]) });
+    expect(readSave(3, legacy)).toEqual({
+      version: 2,
+      difficulty: "rodeur",
+      muted: false,
+      ranks: ["S", null, "B"],
+    });
+    const brokenV2 = memoryStorage({
+      [STORAGE_KEY]: "{broken",
+      [LEGACY_STORAGE_KEY]: JSON.stringify(["A", "B", null]),
+    });
+    expect(readSave(3, brokenV2)).toEqual({
+      version: 2,
+      difficulty: "rodeur",
+      muted: false,
+      ranks: ["A", "B", null],
+    });
+    const brokenBoth = memoryStorage({ [STORAGE_KEY]: "null", [LEGACY_STORAGE_KEY]: "{broken" });
+    expect(readSave(3, brokenBoth).ranks).toEqual([null, null, null]);
+  });
+
+  it("ecrit la sauvegarde normalisee dans la cle v2", () => {
+    const storage = memoryStorage();
+    const saved = writeSave(
+      { version: 2, difficulty: "apprenti", muted: true, ranks: ["S", "X", "A"] as unknown as Array<"S" | "A" | "B" | null> },
+      3,
+      storage,
+    );
+    expect(saved.ranks).toEqual(["S", null, "A"]);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!)).toEqual(saved);
+    expect(storage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("n'ameliore un rang que s'il est meilleur, sans muter la sauvegarde", () => {
+    const base = normalizeSave({ difficulty: "fantome", ranks: ["A", null, "B"] }, 3);
+    const improved = bumpRank(base, 0, "S", 3);
+    expect(improved.ranks).toEqual(["S", null, "B"]);
+    expect(base.ranks).toEqual(["A", null, "B"]);
+    expect(bumpRank(base, 0, "B", 3).ranks).toEqual(["A", null, "B"]);
+    expect(bumpRank(base, 1, "B", 3).ranks).toEqual(["A", "B", "B"]);
+    expect(bumpRank(base, 2, "S", 3).ranks).toEqual(["A", null, "S"]);
   });
 });

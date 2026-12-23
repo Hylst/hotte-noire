@@ -1,13 +1,15 @@
 # Fonctionnalités de La Hotte Noire
 
-## Version 1.1.0
+## Version 1.2.0
 
 ### Intégration Hylst.Games
 - ✅ Nom français original, base `/hotte-noire/`, SEO complet et icônes locales
 - ✅ Polices Cinzel et Cormorant Garamond servies localement (OFL), aucune requête externe
 - ✅ Crédits visibles à l'accueil et au bilan (Geoffroy Streit, aide IA, graphismes 3D générés par IA)
 - ✅ Boutons son et pause nommés, emplacements de gadgets en vrais boutons avec `aria-pressed`
-- ✅ Sauvegarde des rangs normalisée : un stockage abîmé ou d'une autre forme ne bloque jamais le menu
+- ✅ Difficultés des gardiens : Apprenti, Rôdeur ou Fantôme au menu en trois boutons de 44 px avec `aria-pressed` ; portée de vision, vitesse de suspicion, odorat du chien et délai d'alerte ajustés
+- ✅ Sauvegarde locale versionnée `hotte-noire-v2` : difficulté, sourdine et rangs par acte ; migration tolérante depuis `hotte-noire-best-v1` ; un stockage abîmé retombe sur les valeurs par défaut
+- ✅ E2E d'un acte I terminé par les commandes réelles de sabotage (maintien E) et de sortie (E à la cheminée), sans appeler `finish()` ; gardiens neutralisés et positions posées par l'API de debug
 - ✅ Fermeture propre du contexte audio à la destruction du moteur
 - ✅ Commandes tactiles : joystick de déplacement, six boutons de 44 px (gadgets 1 à 3, Courir, Accroupi, Agir), accroupi au tap, visée au doigt sur la scène et lancer du gadget au relâchement ; le clavier et la souris restent disponibles
 - ✅ Tests Vitest (géométrie, raycasting, navigation, niveaux, sauvegarde, joystick tactile) et Playwright avec axe-core, dont le parcours mobile 390 x 844 au doigt et le mouvement réduit
