@@ -95,6 +95,9 @@ test("partie, pause, sauvegarde des rangs et fin d'acte", async ({ page }) => {
   await mute.click();
   await expect(mute).toHaveAttribute("aria-label", "Couper le son");
 
+  // Limite assumee : la fin d'acte est declenchee par l'API de debug, pas par
+  // une infiltration complete. Le deplacement, la pause, le son et la
+  // sauvegarde relue sont, eux, exerces pour de vrai.
   await page.evaluate(() => {
     const api = (window as unknown as { __hotteNoire: { finish: (kind: string) => void } }).__hotteNoire;
     api.finish("victory");
