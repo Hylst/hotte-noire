@@ -1,5 +1,12 @@
 # Changelog de La Hotte Noire
 
+## 1.4.0 (24/12/2026)
+
+- PWA installable et hors ligne : manifeste, icones 192, 512 et maskable, service worker genere au build qui precache le HTML, les icones, les polices et les ressources locales du jeu ; cache versionne par hash et purge des anciens caches a l'activation.
+- Zones sures `env(safe-area-inset-*)` et unites dynamiques sur joystick, six boutons tactiles, gadgets et HUD, liberation des entrees tactiles sur `pointercancel`.
+- Tests : 29 tests Vitest dont 4 sur le manifeste et le service worker, 11 E2E Playwright dont un rechargement hors ligne et une matrice 360 x 640, 412 x 915, 768 x 1024, 844 x 390 et 915 x 412 plus bureau 1280 x 720 et 1920 x 1080 ; build environ 914 Ko (245 Ko gzip).
+
+
 ## 1.3.0 (23/12/2026)
 
 - Volumes Musique et Effets séparés et persistés dans `hotte-noire-v2` (migration tolérante conservée), sourdine inchangée ; bus Musique et Effets dédiés.
