@@ -1,5 +1,10 @@
 # Changelog de La Hotte Noire
 
+## 1.4.1 (24/12/2026)
+
+- HUD tactile : boutons son et pause de la partie (`.btn-i`) portés à 44 x 44 px sur mobile et pointeur grossier.
+- Test E2E mobile étendu aux cibles `#u-mute` et `#u-pause` du bandeau supérieur.
+
 ## 1.4.0 (24/12/2026)
 
 - PWA installable et hors ligne : manifeste, icones 192, 512 et maskable, service worker genere au build qui precache le HTML, les icones, les polices et les ressources locales du jeu ; cache versionne par hash et purge des anciens caches a l'activation.

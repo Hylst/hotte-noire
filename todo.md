@@ -8,6 +8,13 @@
 
 # TODO de La Hotte Noire
 
+## Correctif tactile 1.4.1 (24/12/2026)
+
+- [x] Boutons `.btn-i` du HUD (son, pause) portés à 44 x 44 px sur mobile et pointeur grossier.
+- [x] Test E2E mobile des cibles `#u-mute` et `#u-pause`.
+- [ ] Validation sur smartphone Android reel (installation PWA, mode avion, rotation, tactile).
+
+
 ## Intégration 1.3.0 (23/12/2026)
 
 - [x] Volumes Musique et Effets séparés persistés dans `hotte-noire-v2`, bus audio dédiés, nappe grave et grelots ajoutés à la boîte à musique.

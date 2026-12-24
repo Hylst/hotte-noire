@@ -1,5 +1,10 @@
 # Fonctionnalités de La Hotte Noire
 
+## Version 1.4.1
+
+- ✅ Boutons son et pause du HUD à 44 x 44 px minimum sur mobile et pointeur grossier
+- ✅ 29 tests Vitest et 11 E2E Playwright (cibles du HUD vérifiées en 390 x 844)
+
 ## Version 1.4.0
 
 - ✅ PWA installable : manifeste, icones 192/512/maskable, service worker avec precache du jeu et hors ligne apres la premiere visite

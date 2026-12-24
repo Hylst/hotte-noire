@@ -182,7 +182,7 @@ b.r-S { color: var(--gold-hi); } b.r-A { color: #c08aff; } b.r-B { color: #cd8a4
   .eye { width: 64px; height: 36px; }
   .hud-tr { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); gap: 5px; }
   .clock { font-size: 16px; padding: 3px 8px; }
-  .btn-i { width: 36px; height: 34px; }
+  .btn-i { width: 44px; height: 44px; }
   .hud-bc { bottom: 8px; gap: 6px; }
   .slot { width: 74px; padding: 5px 4px; }
   .slot-ico { font-size: 22px; }
@@ -346,5 +346,6 @@ b.r-S { color: var(--gold-hi); } b.r-A { color: #c08aff; } b.r-B { color: #cd8a4
   .settings-panel { top: 58px; right: 8px; }
 }
 @media (pointer: coarse) {
+  .btn-i { width: 44px; height: 44px; }
   .menu-mute, .menu-settings { width: 44px; height: 44px; }
 }

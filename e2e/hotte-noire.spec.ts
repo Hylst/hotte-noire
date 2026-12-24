@@ -420,6 +420,17 @@ test("mobile 390 x 844 : joystick, boutons et lancer au doigt", async ({ browser
     expect(box.w).toBeGreaterThanOrEqual(44);
     expect(box.h).toBeGreaterThanOrEqual(44);
   }
+  const hudButtons = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".hud-tr .btn-i")].map((button) => {
+      const rect = button.getBoundingClientRect();
+      return { label: button.getAttribute("aria-label") || "", w: rect.width, h: rect.height };
+    }),
+  );
+  expect(hudButtons.length).toBe(2);
+  for (const box of hudButtons) {
+    expect(box.w, `${box.label} : largeur`).toBeGreaterThanOrEqual(44);
+    expect(box.h, `${box.label} : hauteur`).toBeGreaterThanOrEqual(44);
+  }
   const overflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(overflow.sw).toBeLessThanOrEqual(overflow.cw + 1);
 
