@@ -13,10 +13,14 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 - Les objectifs secondaires sont le Saboteur Gourmet (saboter le lait et les biscuits) et le Fantôme Absolu (terminer sans aucune alerte).
 - Éteignez les lampes avec E près d'un interrupteur ou débranchez le sapin pour réduire votre exposition.
 - Accroupissez-vous avec C ou Ctrl pour vous cacher sous une table, un lit ou derrière un canapé, et pour faire moins de bruit.
+- Un guide contextuel de première nuit accompagne le premier lancement en trois étapes (rester discret, saboter les cadeaux, filer par la cheminée) ; il peut être passé et se termine à la première victoire.
+- Sous l'œil de discrétion, un conseil indique comment passer inaperçu ; la posture (Debout, Accroupi, Course bruyante, Caché), la jauge de suspicion des gardiens et le bruit émis sont affichés en direct.
 - Maintenez E sur un cadeau ou sur le lait et les biscuits pour les saboter.
-- Lancez un gadget en maintenant le clic gauche pour viser puis en relâchant : Charbon (bruit de diversion), Bombe de suie (coupe les cônes de vision 8 s) ou Nonos somnifère (endort un chien 20 s).
+- Lancez un gadget en maintenant le clic gauche pour viser puis en relâchant : Charbon (bruit de diversion), Bombe de suie (coupe les cônes de vision 8 s) ou Nonos somnifère (endort un chien 20 s). La description du gadget sélectionné, sa quantité et son état épuisé s'affichent au-dessus des emplacements.
 - Si un gardien vous repère, une alerte rouge de 10 secondes démarre : sprintez vers la cheminée pour fuir, ou terminez la mission si tous les cadeaux sont sabotés.
-- Le rang final (S, A ou B) dépend du Saboteur Gourmet et du Fantôme Absolu ; la difficulté, la sourdine et les meilleurs rangs par acte sont conservés dans `hotte-noire-v2` (migration depuis `hotte-noire-best-v1`).
+- Les objectifs affichent le rang visé (S avec Saboteur Gourmet et Fantôme Absolu, A avec un des deux bonus, B sinon) et la consigne de sortie vers la cheminée une fois les cadeaux sabotés.
+- Le bilan met en avant l'action principale et le raccourci R rejoue immédiatement l'acte ; Entrée valide le bouton sélectionné.
+- Le rang final (S, A ou B) dépend du Saboteur Gourmet et du Fantôme Absolu ; la difficulté, la sourdine, l'état du guide et les meilleurs rangs par acte sont conservés dans `hotte-noire-v2` (migration depuis `hotte-noire-best-v1`).
 - Le bouton Réglages (menu ou pause) règle les volumes Musique et Effets séparément et la qualité graphique Auto, Basse ou Haute ; tout est conservé dans `hotte-noire-v2`.
 
 ## Contrôles
@@ -30,6 +34,7 @@ Glissez-vous dans l'ombre, éteignez les lumières, cachez-vous sous une table, 
 | Choisir un gadget | Molette, 1, 2, 3 ou clic sur les emplacements | Boutons 1 à 3 |
 | Viser et lancer | Maintenir le clic gauche, viser, relâcher | Toucher la scène pour viser, relâcher pour lancer |
 | Pause | P ou Échap | Bouton Pause |
+| Rejouer depuis le bilan | R ou Entrée | Bouton Rejouer l'acte |
 | Difficulté des gardiens | Menu : Apprenti, Rôdeur, Fantôme | Boutons tactiles de 44 px |
 | Couper le son | Bouton son | Bouton son |
 
@@ -57,7 +62,9 @@ hotte-noire-game-development/
 │   └── game/
 │       ├── GameEngine.ts
 │       ├── UIManager.ts
-│       ├── storage.ts       # Sauvegarde v2 (difficulté, sourdine, rangs) et migration v1
+│       ├── storage.ts       # Sauvegarde v2 (difficulté, sourdine, guide, rangs) et migration v1
+│       ├── ux.ts            # Guide contextuel, rang visé, discrétion et gadgets (module pur)
+│       ├── ux.test.ts       # Tests Vitest des textes et seuils d'interface
 │       ├── Input.ts
 │       ├── Player.ts
 │       ├── Enemy.ts

@@ -6,6 +6,7 @@ import {
   normalizeSave,
   rankValue,
   readSave,
+  setTutorialDone,
   STORAGE_KEY,
   writeSave,
 } from "./storage";
@@ -57,6 +58,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: false,
       ranks: [null, null, null],
     });
     expect(normalizeSave({ difficulty: "inconnue", muted: "oui", ranks: ["S", "X", "B"] }, 3)).toEqual({
@@ -66,6 +68,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: true,
       ranks: ["S", null, "B"],
     });
     expect(normalizeSave({ difficulty: "fantome", muted: true, ranks: ["A"] }, 3)).toEqual({
@@ -75,6 +78,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: true,
       ranks: ["A", null, null],
     });
     expect(normalizeSave({ music: 2, sfx: -1, quality: "ultra", ranks: [] }, 1)).toEqual({
@@ -84,6 +88,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 1,
       sfx: 0,
       quality: "auto",
+      tutorialDone: false,
       ranks: [null],
     });
     expect(normalizeSave(["S", "A", "B"], 3).ranks).toEqual([null, null, null]);
@@ -101,6 +106,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: true,
       ranks: ["A", null, "S"],
     });
   });
@@ -114,6 +120,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: true,
       ranks: ["S", null, "B"],
     });
     const brokenV2 = memoryStorage({
@@ -127,6 +134,7 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
       music: 0.7,
       sfx: 0.85,
       quality: "auto",
+      tutorialDone: true,
       ranks: ["A", "B", null],
     });
     const brokenBoth = memoryStorage({ [STORAGE_KEY]: "null", [LEGACY_STORAGE_KEY]: "{broken" });
@@ -136,11 +144,12 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
   it("ecrit la sauvegarde normalisee dans la cle v2", () => {
     const storage = memoryStorage();
     const saved = writeSave(
-      { version: 2, difficulty: "apprenti", muted: true, music: 0.4, sfx: 0.6, quality: "high", ranks: ["S", "X", "A"] as unknown as Array<"S" | "A" | "B" | null> },
+      { version: 2, difficulty: "apprenti", muted: true, music: 0.4, sfx: 0.6, quality: "high", tutorialDone: true, ranks: ["S", "X", "A"] as unknown as Array<"S" | "A" | "B" | null> },
       3,
       storage,
     );
     expect(saved.ranks).toEqual(["S", null, "A"]);
+    expect(saved.tutorialDone).toBe(true);
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!)).toEqual(saved);
     expect(storage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
   });
@@ -153,5 +162,31 @@ describe("rangs et sauvegarde de La Hotte Noire", () => {
     expect(bumpRank(base, 0, "B", 3).ranks).toEqual(["A", null, "B"]);
     expect(bumpRank(base, 1, "B", 3).ranks).toEqual(["A", "B", "B"]);
     expect(bumpRank(base, 2, "S", 3).ranks).toEqual(["A", null, "S"]);
+  });
+
+  it("suit le guide de la premiere nuit et migre les sauvegardes existantes", () => {
+    expect(normalizeSave(null, 3).tutorialDone).toBe(false);
+    expect(normalizeSave({ tutorialDone: true, ranks: [] }, 3).tutorialDone).toBe(true);
+    expect(normalizeSave({ tutorialDone: false, ranks: [] }, 3).tutorialDone).toBe(false);
+    expect(normalizeSave({ tutorialDone: "oui", ranks: [] }, 3).tutorialDone).toBe(false);
+    expect(normalizeSave({ ranks: [null, null, null] }, 3).tutorialDone).toBe(false);
+    expect(normalizeSave({ ranks: [null, "B", null] }, 3).tutorialDone).toBe(true);
+
+    const legacy = readSave(3, memoryStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify([null, null, "B"]) }));
+    expect(legacy.tutorialDone).toBe(true);
+    const freshLegacy = readSave(3, memoryStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify([null, null, null]) }));
+    expect(freshLegacy.tutorialDone).toBe(false);
+
+    const storage = memoryStorage();
+    const base = normalizeSave({ difficulty: "apprenti", ranks: [null, null, null] }, 3);
+    expect(base.tutorialDone).toBe(false);
+    const done = writeSave(setTutorialDone(base, 3, true), 3, storage);
+    expect(done.tutorialDone).toBe(true);
+    expect(readSave(3, storage)).toMatchObject({
+      tutorialDone: true,
+      difficulty: "apprenti",
+      ranks: [null, null, null],
+    });
+    expect(setTutorialDone(done, 3, false).tutorialDone).toBe(false);
   });
 });

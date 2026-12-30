@@ -5,7 +5,10 @@ hotte-noire-game-development/
 ├── .github/
 │   └── workflows/ci.yml
 ├── e2e/
-│   └── hotte-noire.spec.ts
+│   ├── hotte-noire.spec.ts
+│   ├── pwa.spec.ts
+│   ├── responsive.spec.ts
+│   └── ux.spec.ts
 ├── public/
 │   ├── apple-touch-icon.png
 │   ├── favicon.png
@@ -50,7 +53,9 @@ hotte-noire-game-development/
 │       ├── storage.test.ts
 │       ├── storage.ts
 │       ├── textures.ts
-│       └── types.ts
+│       ├── types.ts
+│       ├── ux.ts
+│       └── ux.test.ts
 ├── LICENSE
 ├── README.md
 ├── about.md

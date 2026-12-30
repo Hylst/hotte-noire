@@ -20,10 +20,11 @@ import { Input } from './Input';
 import { castRay, distToBox } from './raycast2d';
 import { createGadgetMesh } from './models';
 import { makeGlowTexture } from './textures';
-import { bumpRank, readSave, writeSave } from './storage';
+import { bumpRank, readSave, setTutorialDone, writeSave } from './storage';
 import type { Rank, SaveData } from './storage';
 import { QUALITY_ORDER, resolveQuality } from './quality';
 import type { Quality, QualityPreset } from './quality';
+import { GADGET_NAMES, guideStep } from './ux';
 
 interface Interactable {
   key: string; x: number; z: number; y: number; range: number;
@@ -35,7 +36,6 @@ interface Projectile {
 }
 
 const GADGETS: GadgetKind[] = ['coal', 'soot', 'nonos'];
-const GADGET_NAMES: Record<GadgetKind, string> = { coal: 'Charbon', soot: 'Bombe de suie', nonos: 'Nonos somnifère' };
 
 export class GameEngine {
   state: GameState = 'MENU';
@@ -64,6 +64,8 @@ export class GameEngine {
   private paused = false;
   private missionTime = 0;
   private alerts = 0;
+  private tutCrouched = false;
+  private tutLight = false;
   private panic = 0;
   private lastTickSec = -1;
   private alertAge = 0;
@@ -126,10 +128,11 @@ export class GameEngine {
       onMenu: () => this.toMenu(),
       onMute: () => this.toggleMute(),
       onDifficulty: (id) => this.setDifficulty(id),
-      onSelectGadget: (i) => { this.selected = i; },
+      onSelectGadget: (i) => this.selectGadget(i),
       onStick: (x, y) => this.input.setStick(x, y),
       onButton: (code, down) => { if (down) this.input.virtualDown(code); else this.input.virtualUp(code); },
       onSettings: (patch) => this.applySettings(patch),
+      onSkipTutorial: () => this.skipTutorial(),
     }, this.levels.map((l) => l.name));
     this.audio.setVolumes(this.save.music, this.save.sfx, this.save.muted);
     this.ui.setMuteIcon(this.save.muted);
@@ -245,9 +248,12 @@ export class GameEngine {
       capture: (src) => this.capture(src),
     };
     this.counts = { ...def.gadgets };
-    this.selected = this.counts.coal > 0 ? 0 : 1;
+    const firstGadget = GADGETS.findIndex((kind) => this.counts[kind] > 0);
+    this.selected = firstGadget >= 0 ? firstGadget : 0;
     this.missionTime = 0;
     this.alerts = 0;
+    this.tutCrouched = false;
+    this.tutLight = false;
     this.panic = 0;
     this.holdKey = '';
     this.holdProgress = 0;
@@ -256,9 +262,37 @@ export class GameEngine {
     this.camInit = false;
     this.input.reset();
     this.ui.clearLabels();
+    this.ui.setGuide(null);
     this.ui.hideRing();
     this.ui.setAlert(false, 0);
     this.aimDots.visible = this.aimRing.visible = this.aimRadius.visible = this.arrow.visible = false;
+  }
+
+  private skipTutorial(): void {
+    if (this.save.tutorialDone) return;
+    this.save = writeSave(setTutorialDone(this.save, this.levels.length, true), this.levels.length);
+    this.ui.setGuide(null);
+    this.audio.click();
+  }
+
+  private selectGadget(i: number): void {
+    const kind = GADGETS[i];
+    if (!kind) return;
+    if (this.counts[kind] <= 0) {
+      this.ui.toast(`Plus de ${GADGET_NAMES[kind]} !`, 'bad', 1500);
+      return;
+    }
+    this.selected = i;
+  }
+
+  private cycleGadget(dir: 1 | -1): void {
+    for (let step = 1; step <= GADGETS.length; step++) {
+      const index = (this.selected + dir * step + GADGETS.length * 2) % GADGETS.length;
+      if (this.counts[GADGETS[index]] > 0) {
+        this.selected = index;
+        return;
+      }
+    }
   }
 
   private bestRanks(): Array<Rank | null> {
@@ -357,6 +391,7 @@ export class GameEngine {
   private giftsDone(): number { return this.world.gifts.filter((g) => g.stolen).length; }
 
   private finish(kind: 'victory' | 'captured' | 'timeout' | 'incomplete'): void {
+    this.ui.setGuide(null);
     const total = this.world.gifts.length;
     const done = this.giftsDone();
     const snack = this.world.snack.sabotaged;
@@ -379,7 +414,10 @@ export class GameEngine {
       this.state = 'VICTORY';
       this.player.group.visible = false;
       const rank: Rank = snack && ghost ? 'S' : snack || ghost ? 'A' : 'B';
-      this.save = writeSave(bumpRank(this.save, this.levelIndex, rank, this.levels.length), this.levels.length);
+      this.save = writeSave(
+        bumpRank(setTutorialDone(this.save, this.levels.length, true), this.levelIndex, rank, this.levels.length),
+        this.levels.length,
+      );
       this.audio.chime(true);
       this.audio.laugh();
       this.ui.showEnd({ victory: true, title: 'Nuit Sainte Corrompue', reason: 'La Hotte Noire remonte par la cheminée, la hotte pleine de charbon.', rank, lines, hasNext: this.levelIndex < this.levels.length - 1 });
@@ -450,16 +488,17 @@ export class GameEngine {
 
     // ----- commandes
     if (input.hit('KeyC')) input.crouchToggle = !input.crouchToggle;
-    if (input.hit('Digit1', 'Numpad1')) this.selected = 0;
-    if (input.hit('Digit2', 'Numpad2')) this.selected = 1;
-    if (input.hit('Digit3', 'Numpad3')) this.selected = 2;
-    if (input.wheel !== 0) this.selected = (this.selected + (input.wheel > 0 ? 1 : 2)) % 3;
+    if (input.hit('Digit1', 'Numpad1')) this.selectGadget(0);
+    if (input.hit('Digit2', 'Numpad2')) this.selectGadget(1);
+    if (input.hit('Digit3', 'Numpad3')) this.selectGadget(2);
+    if (input.wheel !== 0) this.cycleGadget(input.wheel > 0 ? 1 : -1);
 
     // ----- visée / lancer parabolique
     this.updateAim();
 
     // ----- joueur
     player.update(dt, input, stealth, audio, this.aiming);
+    if (player.crouching) this.tutCrouched = true;
 
     // ----- exposition lumineuse (raycast d'occlusion) puis ennemis
     stealth.computeVisibility(dt, player, enemies);
@@ -575,6 +614,10 @@ export class GameEngine {
   private throwGadget(kind: GadgetKind): void {
     const p = this.player;
     this.counts[kind]--;
+    if (this.counts[kind] <= 0) {
+      const next = GADGETS.findIndex((k) => this.counts[k] > 0);
+      if (next >= 0) this.selected = next;
+    }
     const mesh = createGadgetMesh(kind);
     mesh.position.set(p.x, 1.3, p.z);
     this.scene.add(mesh);
@@ -632,6 +675,7 @@ export class GameEngine {
         label: room.on ? 'Éteindre' : 'Allumer',
         act: () => {
           world.setRoomLights(room.def.id, !room.on);
+          if (!room.on) this.tutLight = true;
           audio.click();
           stealth.emitSound(sw.x, sw.z, 2.5, 'switch', false);
         },
@@ -640,7 +684,11 @@ export class GameEngine {
     world.plugs.forEach((pl) => list.push({
       key: pl.id, x: pl.x, z: pl.z, y: 1.0, range: 1.35, hold: false,
       label: pl.plugged ? 'Débrancher le sapin' : 'Rebrancher',
-      act: () => { world.setPlug(pl, !pl.plugged); audio.click(); },
+      act: () => {
+        world.setPlug(pl, !pl.plugged);
+        if (!pl.plugged) this.tutLight = true;
+        audio.click();
+      },
     }));
     world.gifts.forEach((g) => {
       if (g.stolen) return;
@@ -764,12 +812,18 @@ export class GameEngine {
     let spotted = 0;
     enemies.forEach((e) => { if (e instanceof Guard && e.sees) spotted = Math.max(spotted, e.suspicion); });
     ui.setObjectives(this.levels[this.levelIndex].name.replace(/ — .*/, ''), this.giftsDone(), world.gifts.length, world.snack.sabotaged, this.alerts === 0);
-    ui.setEye(player.visibility, spotted);
+    ui.setEye(player.visibility, spotted, player.hidden, player.crouching);
+    ui.setSuspicion(maxSusp, spotted);
+    ui.setPosture(player.crouching, player.hidden, player.sprinting);
     ui.setNoise(player.noiseShown);
     ui.setTimer(this.missionTime);
     ui.setGadgets(this.counts, this.selected);
     ui.setAlert(this.state === 'ALERT_ESCAPE', this.panic);
-    void maxSusp;
+    if (!this.save.tutorialDone) {
+      ui.setGuide(guideStep(this.giftsDone(), world.gifts.length, this.tutCrouched || this.tutLight));
+    } else {
+      ui.setGuide(null);
+    }
     ui.endFrame();
   }
 }

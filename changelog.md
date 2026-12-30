@@ -1,5 +1,14 @@
 # Changelog de La Hotte Noire
 
+## 1.5.0 (30/12/2026)
+
+- Guide contextuel de première nuit en trois étapes (rester discret, saboter les cadeaux, filer par la cheminée) avec bouton Passer le tutoriel, fin automatique à la victoire et champ `tutorialDone` migré dans `hotte-noire-v2` (les anciennes sauvegardes avec un rang déjà acquis n'affichent plus le guide).
+- Feedback de discrétion enrichi : conseil lisible sous l'œil selon l'exposition, posture affichée (Debout, Accroupi, Course bruyante, Caché), jauge de suspicion des gardiens avec état textuel, compteur de bruit libellé.
+- Objectifs lisibles : ligne d'objectif claire, bonnes conditions Gourmet et Fantôme Absolu, rang visé expliqué (S, A ou B) et consigne de sortie « Rejoignez la cheminée (E) ! ».
+- Ergonomie des gadgets : description du gadget sélectionné au-dessus des emplacements (Charbon, Bombe de suie, Nonos somnifère), quantité et état épuisé, libellés accessibles complets, sélection impossible d'un gadget épuisé avec message, passage automatique au gadget suivant quand le dernier est lancé.
+- Relance immédiate : bouton principal mis en avant au bilan, focus automatique sur l'action principale, raccourci R pour rejouer l'acte, Entrée pour valider.
+- Tests : 35 tests Vitest et 20 E2E Playwright dont guide, migration, discrétion, objectifs, gadgets, relance et mobile 320 x 568, 390 x 844 et 844 x 390 avec axe-core.
+
 ## 1.4.1 (24/12/2026)
 
 - HUD tactile : boutons son et pause de la partie (`.btn-i`) portés à 44 x 44 px sur mobile et pointeur grossier.

@@ -1,3 +1,13 @@
+## UX-1 1.5.0 (30/12/2026)
+
+- [x] Guide contextuel de première nuit en trois étapes, bouton Passer, fin à la victoire et migration `tutorialDone` dans `hotte-noire-v2`.
+- [x] Feedback de discrétion : conseil sous l'œil, posture, jauge de suspicion des gardiens et compteur de bruit libellé.
+- [x] Objectifs lisibles : objectif, bonus, rang visé expliqué et consigne de sortie vers la cheminée.
+- [x] Ergonomie des gadgets : description du gadget sélectionné, quantités et état épuisé, libellés accessibles, refus d'un gadget vide avec message, bascule automatique.
+- [x] Relance immédiate : focus sur l'action principale, bouton Rejouer mis en avant, raccourci R et validation par Entrée.
+- [x] 35 tests Vitest, 20 E2E Playwright, axe-core sur mobile 320 x 568, 390 x 844 et 844 x 390.
+- [ ] Validation sur smartphone Android reel (installation PWA, mode avion, rotation, tactile).
+
 ## PWA et confort mobile 1.4.0 (24/12/2026)
 
 - [x] Manifeste PWA, icones 192/512/maskable et metadonnees iOS/Android.

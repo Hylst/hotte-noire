@@ -8,6 +8,15 @@ import type { Difficulty, GadgetKind } from './types';
 import type { Rank } from './storage';
 import { QUALITY_ORDER } from './quality';
 import type { Quality } from './quality';
+import {
+  GADGET_NAMES,
+  gadgetAriaLabel,
+  gadgetTip,
+  rankOutlook,
+  stealthFeedback,
+  suspicionFeedback,
+  type GuideStep,
+} from './ux';
 
 export interface UICallbacks {
   onStart(level: number): void;
@@ -22,6 +31,7 @@ export interface UICallbacks {
   onStick(x: number, y: number): void;
   onButton(code: string, down: boolean): void;
   onSettings(patch: { music?: number; sfx?: number; quality?: Quality }): void;
+  onSkipTutorial(): void;
 }
 
 export interface EndReport {
@@ -41,14 +51,14 @@ const RANK_TITLES: Record<Rank, string> = {
 
 const SVG_COAL = '<svg viewBox="0 0 32 32" width="30" height="30"><polygon points="6,22 9,11 17,6 26,12 27,22 18,27" fill="#15151b" stroke="#6a6a78" stroke-width="1.5"/><polygon points="13,14 18,12 20,17 15,19" fill="#ff5a1a"/><circle cx="22" cy="20" r="1.6" fill="#ff8a30"/></svg>';
 const SVG_SOOT = '<svg viewBox="0 0 32 32" width="30" height="30"><circle cx="11" cy="18" r="7" fill="#2a2830"/><circle cx="19" cy="14" r="8" fill="#33313b"/><circle cx="23" cy="20" r="6" fill="#25232b"/><circle cx="15" cy="22" r="6" fill="#1c1a21"/><circle cx="19" cy="14" r="8" fill="none" stroke="#8a7ab0" stroke-width="1"/></svg>';
-const SVG_NONOS = '<svg viewBox="0 0 32 32" width="30" height="30"><g fill="#efe6c8" stroke="#8a7a50" stroke-width="1"><rect x="9" y="13" width="14" height="6" rx="3" transform="rotate(-35 16 16)"/><circle cx="7" cy="11" r="3.4"/><circle cx="11" cy="7" r="3.4"/><circle cx="25" cy="21" r="3.4"/><circle cx="21" cy="25" r="3.4"/></g><text x="19" y="9" font-size="8" fill="#9ab8ff" font-family="Georgia" font-style="italic">z</text></svg>';
+const SVG_NONOS = '<svg viewBox="0 0 32 32" width="30" height="30"><g fill="#efe6c8" stroke="#8a7a50" stroke-width="1"><rect x="9" y="13" width="14" height="6" rx="3" transform="rotate(-35 16 16)"/><circle cx="7" cy="11" r="3.4"/><circle cx="11" cy="7" r="3.4"/><circle cx="25" cy="21" r="3.4"/><circle cx="21" cy="25" r="3.4"/></g><path d="M19 6 h6 l-5 5 h5" fill="none" stroke="#9ab8ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SVG_SOUND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const SVG_MUTED = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 
 const GADGET_INFO: Array<{ kind: GadgetKind; ico: string; name: string }> = [
-  { kind: 'coal', ico: SVG_COAL, name: 'Charbon' },
-  { kind: 'soot', ico: SVG_SOOT, name: 'Fumigène' },
-  { kind: 'nonos', ico: SVG_NONOS, name: 'Nonos' },
+  { kind: 'coal', ico: SVG_COAL, name: GADGET_NAMES.coal },
+  { kind: 'soot', ico: SVG_SOOT, name: GADGET_NAMES.soot },
+  { kind: 'nonos', ico: SVG_NONOS, name: GADGET_NAMES.nonos },
 ];
 
 export class UIManager {
@@ -58,16 +68,27 @@ export class UIManager {
   private cam: THREE.Camera | null = null;
   private w = 1;
   private h = 1;
-  private lastEye = -1;
+  private lastEye = '';
   private toastTimer = 0;
   private lastObj = '';
   private lastGadgets = '';
+  private lastGuide = '';
+  private lastSusp = '';
+  private lastPosture = '';
   settingsOpen = false;
   currentSettings: { music: number; sfx: number; quality: Quality } = { music: 0.7, sfx: 0.85, quality: 'auto' };
   private onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && this.settingsOpen) {
       event.stopPropagation();
       this.toggleSettings(false);
+      return;
+    }
+    if (this.settingsOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+    if ((event.key === 'r' || event.key === 'R') && this.$('#u-end').style.display === 'flex') {
+      event.preventDefault();
+      this.cb.onRestart();
     }
   };
 
@@ -103,6 +124,7 @@ export class UIManager {
     this.$('#u-end-next').onclick = () => cb.onNext();
     this.$('#u-end-retry').onclick = () => cb.onRestart();
     this.$('#u-end-menu').onclick = () => cb.onMenu();
+    this.$('#u-guide-skip').onclick = () => cb.onSkipTutorial();
     root.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => {
       el.onclick = () => cb.onStart(Number(el.dataset.act));
     });
@@ -180,6 +202,15 @@ export class UIManager {
       <div class="hud-tl panel">
         <div class="act-title" id="u-act"></div>
         <ul class="obj" id="u-obj"></ul>
+        <div class="rank-outlook" id="u-rank-outlook"><b id="u-rank-label"></b><span id="u-rank-body"></span></div>
+        <div class="guide" id="u-guide" hidden>
+          <div class="guide-head">
+            <span class="guide-title" id="u-guide-title"></span>
+            <span class="guide-step" id="u-guide-step"></span>
+          </div>
+          <p class="guide-body" id="u-guide-body"></p>
+          <button type="button" class="guide-skip" id="u-guide-skip">Passer le tutoriel</button>
+        </div>
       </div>
       <div class="hud-tc">
         <div class="eye-wrap" id="u-eyewrap">
@@ -194,6 +225,13 @@ export class UIManager {
           </svg>
         </div>
         <div class="vis-label" id="u-vis">Invisible</div>
+        <div class="vis-advice" id="u-vis-advice"></div>
+        <div class="susp-hud" id="u-susp-hud" aria-label="Suspicion des gardiens">
+          <span class="susp-state" id="u-susp-state">Aucune suspicion</span>
+          <div class="susp-bar"><i id="u-susp-fill"></i></div>
+          <b id="u-susp-pct">0%</b>
+        </div>
+        <div class="posture" id="u-posture" data-state="stand">Debout</div>
         <div class="noise" title="Rayon sonore">
           <svg viewBox="0 0 40 30" class="noise-ico">
             <circle cx="6" cy="15" r="3" fill="currentColor"/>
@@ -201,6 +239,7 @@ export class UIManager {
             <path id="u-n2" d="M19 5 Q27 15 19 25" class="arc"/>
             <path id="u-n3" d="M25 1 Q37 15 25 29" class="arc"/>
           </svg>
+          <span class="noise-label">Bruit</span>
           <span id="u-noise">0.0 m</span>
         </div>
       </div>
@@ -209,7 +248,10 @@ export class UIManager {
         <button class="btn-i" id="u-mute" type="button" title="Son" aria-label="Couper le son" aria-pressed="false">${SVG_SOUND}</button>
         <button class="btn-i" id="u-pause" type="button" title="Pause (P)" aria-label="Mettre en pause">❚❚</button>
       </div>
-      <div class="hud-bc" id="u-gadgets"></div>
+      <div class="hud-bc" id="u-gadgets-wrap">
+        <div class="gadget-tip" id="u-gadget-tip"></div>
+        <div class="slots" id="u-gadgets"></div>
+      </div>
       <div class="hud-bl">ZQSD déplacer · <b>Maj</b> courir · <b>C</b> accroupi · <b>E</b> agir · <b>Clic maintenu</b> viser / relâcher lancer · <b>1 2 3</b> gadgets</div>
       <div class="tui" id="u-touch">
         <div class="tui-stick" id="u-stick" role="group" aria-label="Joystick de déplacement">
@@ -220,7 +262,7 @@ export class UIManager {
           <button class="tui-btn tui-gadget" type="button" data-code="Digit2" aria-label="Gadget 2, bombe de suie">2</button>
           <button class="tui-btn tui-gadget" type="button" data-code="Digit3" aria-label="Gadget 3, nonos somnifère">3</button>
           <button class="tui-btn" type="button" data-code="ShiftLeft" aria-label="Courir">Courir</button>
-          <button class="tui-btn" type="button" data-code="KeyC" aria-label="S'accroupir">Accroupi</button>
+          <button class="tui-btn" type="button" data-code="KeyC" aria-label="Accroupi">Accroupi</button>
           <button class="tui-btn tui-main" type="button" data-code="KeyE" aria-label="Agir, maintenir pour saboter">Agir</button>
         </div>
       </div>
@@ -274,7 +316,7 @@ export class UIManager {
           <div><b>C</b> / <b>Ctrl</b> — s'accroupir, se cacher sous une table, un lit ou derrière un canapé</div>
           <div><b>E</b> — interrupteur, prise, cheminée · <b>maintenir</b> pour saboter</div>
           <div><b>Molette</b> / <b>1 2 3</b> — gadget · <b>Clic maintenu</b> + relâcher — lancer</div>
-          <div><b>P</b> / <b>Échap</b> — pause</div>
+          <div><b>P</b> / <b>Échap</b> — pause · <b>R</b> au bilan — rejouer immédiatement</div>
         </div>
         <p class="credits">Jeu imaginé et dirigé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes 3D générés par IA, sons synthétisés en Web Audio.</p>
       </div>
@@ -304,6 +346,7 @@ export class UIManager {
           <button class="btn alt" id="u-end-retry" type="button">Rejouer l'acte</button>
           <button class="btn alt" id="u-end-menu" type="button">Menu principal</button>
         </div>
+        <p class="end-hint" id="u-end-hint"></p>
         <p class="credits">Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes 3D générés par IA, sons synthétisés en Web Audio.</p>
       </div>
     </section>`;
@@ -314,7 +357,7 @@ export class UIManager {
     bar.innerHTML = GADGET_INFO.map((g, i) => `
       <button type="button" class="slot" data-slot="${i}" aria-pressed="false">
         <span class="slot-key">${i + 1}</span>
-        <span class="slot-ico">${g.ico}</span>
+        <span class="slot-ico" aria-hidden="true">${g.ico}</span>
         <span class="slot-name">${g.name}</span>
         <span class="slot-qty" id="u-qty-${i}">x0</span>
       </button>`).join('');
@@ -332,10 +375,26 @@ export class UIManager {
     this.$('#u-pausescreen').style.display = 'none';
     this.$('#u-end').style.display = 'none';
     this.$('#u-hud').style.display = 'none';
+    this.setGuide(null);
     this.setAlert(false, 0);
     this.hideRing();
   }
   hideMenu(): void { this.$('#u-menu').style.display = 'none'; this.$('#u-hud').style.display = 'block'; this.$('#u-end').style.display = 'none'; }
+
+  setGuide(step: GuideStep | null): void {
+    const key = step ? `${step.step}|${step.title}|${step.body}` : '';
+    if (key === this.lastGuide) return;
+    this.lastGuide = key;
+    const el = this.$('#u-guide');
+    if (!step) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    this.$('#u-guide-title').textContent = step.title;
+    this.$('#u-guide-step').textContent = `Étape ${step.step} sur ${step.total}`;
+    this.$('#u-guide-body').textContent = step.body;
+  }
 
   toggleSettings(force?: boolean): void {
     const open = typeof force === 'boolean' ? force : !this.settingsOpen;
@@ -389,10 +448,20 @@ export class UIManager {
     this.$('#u-rank-title').textContent = r.rank ? RANK_TITLES[r.rank] : 'Capturé';
     this.$('#u-end-reason').textContent = r.reason;
     this.$('#u-end-lines').innerHTML = r.lines.map((l) => `<li class="${l.ok === undefined ? '' : l.ok ? 'ok' : 'ko'}"><span>${l.label}</span><b>${l.value}</b></li>`).join('');
-    this.$('#u-end-next').style.display = r.victory && r.hasNext ? 'block' : 'none';
+    const next = r.victory && r.hasNext;
+    const nextButton = this.$('#u-end-next');
+    const retryButton = this.$('#u-end-retry');
+    nextButton.style.display = next ? 'block' : 'none';
+    retryButton.className = next ? 'btn alt' : 'btn';
+    this.$('#u-end-hint').textContent = next
+      ? 'Entrée pour l’acte suivant · R pour rejouer cet acte'
+      : 'Entrée pour rejouer · R pour rejouer immédiatement';
     this.$('#u-end').style.display = 'flex';
+    this.setGuide(null);
     this.setAlert(false, 0);
     this.hideRing();
+    const primary = next ? nextButton : retryButton;
+    primary.focus({ preventScroll: true });
   }
 
   // ---------------------------------------------------------------- HUD
@@ -405,30 +474,54 @@ export class UIManager {
       <li class="${giftsDone >= giftsTotal ? 'done' : ''}"><i>${giftsDone >= giftsTotal ? '✓' : '○'}</i> Cadeaux sabotés : <b>${giftsDone}/${giftsTotal}</b></li>
       <li class="sec ${snack ? 'done' : ''}"><i>${snack ? '✓' : '○'}</i> Lait &amp; biscuits sabotés : <b>[${snack ? '✓' : ' '}]</b></li>
       <li class="sec ${ghostOk ? '' : 'fail'}"><i>${ghostOk ? '○' : '✕'}</i> Fantôme absolu : <b>${ghostOk ? 'aucune alerte' : 'échoué'}</b></li>
-      ${giftsDone >= giftsTotal ? '<li class="exit"><i>➜</i> Rejoignez la cheminée !</li>' : ''}`;
+      ${giftsDone >= giftsTotal ? '<li class="exit"><i>➜</i> Rejoignez la cheminée (E) !</li>' : ''}`;
+    const outlook = rankOutlook(snack, ghostOk);
+    this.$('#u-rank-label').textContent = outlook.label;
+    this.$('#u-rank-label').className = `r-${outlook.rank}`;
+    this.$('#u-rank-body').textContent = ` : ${outlook.body}`;
   }
 
   /** Œil de furtivité : fermé violet (invisible) → entrouvert (pénombre) → grand ouvert jaune / rouge. */
-  setEye(visibility: number, spotted: number): void {
+  setEye(visibility: number, spotted: number, hidden = false, crouching = false): void {
     const v = visibility;
+    const feedback = stealthFeedback(v, spotted, hidden, crouching);
     const o = v <= 0.025 ? 0.07 : 0.28 + 0.72 * Math.min(1, Math.max(0, (v - 0.1) / 0.85));
-    const key = Math.round(o * 60) + (spotted > 0.5 ? 1000 : 0) + Math.round(v * 20) * 10000;
+    const key = `${Math.round(o * 60)}|${Math.round(v * 20)}|${spotted > 0.5 ? 1 : 0}|${hidden ? 1 : 0}|${crouching ? 1 : 0}`;
     if (key === this.lastEye) return;
     this.lastEye = key;
     const d = `M6 25 Q45 ${(25 - 23 * o).toFixed(2)} 84 25 Q45 ${(25 + 23 * o).toFixed(2)} 6 25 Z`;
     this.$('#u-eyeout').setAttribute('d', d);
     this.$('#u-eyeclipp').setAttribute('d', d);
-    let col = '#9b5cff';
-    let label = 'Invisible';
-    if (spotted > 0.5) { col = '#ff3a3a'; label = 'REPÉRÉ !'; }
-    else if (v > 0.55) { col = '#ffe14a'; label = 'Exposé'; }
-    else if (v > 0.2) { col = '#ffc060'; label = 'Visible'; }
-    else if (v > 0.025) { col = '#c08aff'; label = 'Pénombre'; }
-    this.$('#u-iris').setAttribute('fill', col);
+    this.$('#u-iris').setAttribute('fill', feedback.color);
     const wrap = this.$('#u-eyewrap');
-    wrap.style.color = col;
-    this.$('#u-vis').textContent = label;
-    this.$('#u-vis').style.color = col;
+    wrap.style.color = feedback.color;
+    this.$('#u-vis').textContent = feedback.label;
+    this.$('#u-vis').style.color = feedback.color;
+    this.$('#u-vis').title = feedback.advice;
+    this.$('#u-vis-advice').textContent = feedback.advice;
+  }
+
+  setSuspicion(maxSuspicion: number, spotted: number): void {
+    const info = suspicionFeedback(maxSuspicion, spotted);
+    const pct = Math.round(Math.max(0, Math.min(1, spotted > 0.5 ? Math.max(maxSuspicion, spotted) : maxSuspicion)) * 100);
+    const key = `${info.state}|${pct}`;
+    if (key === this.lastSusp) return;
+    this.lastSusp = key;
+    this.$('#u-susp-state').textContent = info.state;
+    this.$('#u-susp-state').style.color = info.color;
+    this.$('#u-susp-pct').textContent = `${pct}%`;
+    this.$('#u-susp-fill').style.width = `${pct}%`;
+    this.$('#u-susp-hud').dataset.level = String(info.level);
+  }
+
+  setPosture(crouching: boolean, hidden: boolean, sprinting: boolean): void {
+    const state = hidden ? 'hidden' : sprinting ? 'sprint' : crouching ? 'crouch' : 'stand';
+    const label = state === 'hidden' ? 'Caché' : state === 'sprint' ? 'Course bruyante' : state === 'crouch' ? 'Accroupi' : 'Debout';
+    if (`${state}|${label}` === this.lastPosture) return;
+    this.lastPosture = `${state}|${label}`;
+    const el = this.$('#u-posture');
+    el.textContent = label;
+    el.dataset.state = state;
   }
 
   setNoise(r: number): void {
@@ -450,11 +543,18 @@ export class UIManager {
     this.lastGadgets = key;
     GADGET_INFO.forEach((g, i) => {
       const slot = this.root.querySelector(`[data-slot="${i}"]`) as HTMLElement;
+      const count = counts[g.kind];
       slot.classList.toggle('sel', i === selected);
-      slot.classList.toggle('empty', counts[g.kind] <= 0);
+      slot.classList.toggle('empty', count <= 0);
       slot.setAttribute('aria-pressed', i === selected ? 'true' : 'false');
-      this.$(`#u-qty-${i}`).textContent = `x${counts[g.kind]}`;
+      slot.setAttribute('aria-disabled', count <= 0 ? 'true' : 'false');
+      slot.setAttribute('aria-label', `${i + 1} ${gadgetAriaLabel(g.kind, count)}`);
+      slot.title = gadgetTip(g.kind, count);
+      this.$(`#u-qty-${i}`).textContent = `x${count}`;
     });
+    const kind = GADGET_INFO[selected]?.kind ?? 'coal';
+    this.$('#u-gadget-tip').textContent = gadgetTip(kind, counts[kind] ?? 0);
+    this.$('#u-gadget-tip').dataset.gadget = kind;
   }
 
   setAlert(active: boolean, remaining: number): void {

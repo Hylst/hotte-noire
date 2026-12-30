@@ -1,5 +1,14 @@
 # Fonctionnalités de La Hotte Noire
 
+## Version 1.5.0
+
+- ✅ Guide contextuel de première nuit en trois étapes (discrétion, sabotage, cheminée), bouton Passer le tutoriel, fin à la victoire et migration `tutorialDone` dans `hotte-noire-v2`
+- ✅ Feedback de discrétion : conseil sous l'œil, posture (Debout, Accroupi, Course bruyante, Caché), jauge de suspicion des gardiens et compteur de bruit libellé
+- ✅ Objectifs lisibles : objectif principal et bonus, rang visé expliqué (S, A ou B), consigne de sortie vers la cheminée
+- ✅ Ergonomie des gadgets : description du gadget sélectionné, quantités et état épuisé, libellés accessibles, refus d'un gadget vide avec message, bascule automatique au gadget suivant
+- ✅ Relance immédiate : focus sur l'action principale du bilan, bouton Rejouer mis en avant, raccourci R et validation par Entrée
+- ✅ 35 tests Vitest et 20 E2E Playwright avec axe-core (guide, migration, discrétion, objectifs, gadgets, relance, mobile 320 x 568, 390 x 844 et 844 x 390)
+
 ## Version 1.4.1
 
 - ✅ Boutons son et pause du HUD à 44 x 44 px minimum sur mobile et pointeur grossier

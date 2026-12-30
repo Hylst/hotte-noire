@@ -20,6 +20,8 @@ export interface SaveData {
   music: number;
   sfx: number;
   quality: Quality;
+  /** Guide contextuel de la première nuit déjà terminé ou passé. */
+  tutorialDone: boolean;
   ranks: Array<Rank | null>;
 }
 
@@ -55,6 +57,10 @@ export function normalizeSave(raw: unknown, count: number): SaveData {
     : 'rodeur';
   const unit = (value: unknown, fallback: number) =>
     typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+  const ranks = normalizeRanks(src.ranks, count);
+  // Les sauvegardes antérieures au guide n'ont pas le champ : un joueur qui a
+  // déjà décroché un rang n'a plus besoin du tutoriel de première nuit.
+  const tutorialDone = typeof src.tutorialDone === 'boolean' ? src.tutorialDone : ranks.some((rank) => rank !== null);
   return {
     version: 2,
     difficulty,
@@ -62,7 +68,8 @@ export function normalizeSave(raw: unknown, count: number): SaveData {
     music: unit(src.music, 0.7),
     sfx: unit(src.sfx, 0.85),
     quality: QUALITY_ORDER.includes(src.quality as Quality) ? (src.quality as Quality) : 'auto',
-    ranks: normalizeRanks(src.ranks, count),
+    tutorialDone,
+    ranks,
   };
 }
 
@@ -112,4 +119,9 @@ export function bumpRank(save: SaveData, index: number, rank: Rank, count: numbe
   const ranks = [...clean.ranks];
   if (index >= 0 && index < ranks.length && rankValue(rank) > rankValue(ranks[index])) ranks[index] = rank;
   return { ...clean, ranks };
+}
+
+export function setTutorialDone(save: SaveData, count: number, done = true): SaveData {
+  const clean = normalizeSave(save, count);
+  return normalizeSave({ ...clean, tutorialDone: done === true }, count);
 }
